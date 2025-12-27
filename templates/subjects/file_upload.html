@@ -1,0 +1,659 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Content - {{ subject.name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'home' %}">Rooms</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{% url 'room_detail' room.room_id %}">{{ room.name }}</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{% url 'subject_detail' room.room_id subject.id %}">{{ subject.name }}</a>
+    <span class="breadcrumb-sep">/</span>
+    <span>Create</span>
+</div>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Create Content</h1>
+        <p class="page-subtitle">Add content to {{ subject.name }}</p>
+    </div>
+</div>
+
+<div class="form-container">
+    <form method="post" enctype="multipart/form-data" class="form" id="content-form">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="id_title" class="form-label">Title</label>
+            {{ form.title }}
+            {% if form.title.errors %}
+            <p class="form-error">{{ form.title.errors.0 }}</p>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="id_description" class="form-label">Description (optional)</label>
+            <div class="rich-text-toolbar" id="description-toolbar">
+                <button type="button" class="toolbar-btn" data-command="bold" title="Bold (Ctrl+B)">
+                    <strong>B</strong>
+                </button>
+                <button type="button" class="toolbar-btn" data-command="italic" title="Italic (Ctrl+I)">
+                    <em>I</em>
+                </button>
+                <button type="button" class="toolbar-btn" data-command="underline" title="Underline (Ctrl+U)">
+                    <u>U</u>
+                </button>
+                <span class="toolbar-divider"></span>
+                <button type="button" class="toolbar-btn" data-command="formatBlock" data-value="h1" title="Heading 1">
+                    H1
+                </button>
+                <button type="button" class="toolbar-btn" data-command="formatBlock" data-value="h2" title="Heading 2">
+                    H2
+                </button>
+                <button type="button" class="toolbar-btn" data-command="formatBlock" data-value="h3" title="Heading 3">
+                    H3
+                </button>
+                <span class="toolbar-divider"></span>
+                <button type="button" class="toolbar-btn" data-command="insertUnorderedList" title="Bullet List">
+                    • List
+                </button>
+                <button type="button" class="toolbar-btn" data-command="insertOrderedList" title="Numbered List">
+                    1. List
+                </button>
+                <span class="toolbar-divider"></span>
+                <button type="button" class="toolbar-btn" data-command="formatBlock" data-value="blockquote"
+                    title="Quote">
+                    ❝
+                </button>
+                <span class="toolbar-divider"></span>
+                <button type="button" class="toolbar-btn" data-command="createLink" title="Insert Link (Ctrl+K)">
+                    🔗
+                </button>
+            </div>
+            <div class="rich-text-editor" id="description-editor" contenteditable="true"
+                placeholder="Write your content here..."></div>
+            <input type="hidden" name="description" id="id_description">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Attach Files (optional, max 10)</label>
+            <div class="file-drop-zone" id="file-drop-zone">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" x2="12" y1="3" y2="15" />
+                </svg>
+                <p>Drag and drop files here, or click to browse</p>
+                <span class="file-count" id="file-count">No files selected</span>
+                <input type="file" name="files" id="id_files" multiple accept="*/*" class="file-input-hidden">
+            </div>
+            <div class="file-list" id="file-list"></div>
+            {% if form.file.errors %}
+            <p class="form-error">{{ form.file.errors.0 }}</p>
+            {% endif %}
+        </div>
+
+        <div class="form-actions">
+            <a href="{% url 'subject_detail' room.room_id subject.id %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Create</button>
+        </div>
+    </form>
+</div>
+
+<!-- Link Modal -->
+<div class="link-modal" id="link-modal">
+    <div class="link-modal-content">
+        <h3>Insert Link</h3>
+        <div class="form-group">
+            <label class="form-label">URL</label>
+            <input type="url" id="link-url" class="form-input" placeholder="https://example.com" required>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Display Text (optional)</label>
+            <input type="text" id="link-text" class="form-input" placeholder="Click here">
+        </div>
+        <div class="link-modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="closeLinkModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="insertLink()">Insert</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Rich Text Editor Styles - Light Theme */
+    .rich-text-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        padding: 0.5rem;
+        background: #f5f5f7;
+        border: 1px solid #e0e0e0;
+        border-bottom: none;
+        border-radius: 8px 8px 0 0;
+    }
+
+    .toolbar-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 32px;
+        height: 32px;
+        padding: 0 0.5rem;
+        background: transparent;
+        border: none;
+        border-radius: 4px;
+        color: #555;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .toolbar-btn:hover {
+        background: #e8e8e8;
+        color: #333;
+    }
+
+    .toolbar-btn.active {
+        background: var(--primary-color, #6366f1);
+        color: white;
+    }
+
+    .toolbar-divider {
+        width: 1px;
+        height: 24px;
+        background: #ddd;
+        margin: 4px 0.25rem;
+    }
+
+    .rich-text-editor {
+        min-height: 150px;
+        padding: 1rem;
+        background: #ffffff;
+        border: 1px solid #e0e0e0;
+        border-radius: 0 0 8px 8px;
+        color: #333;
+        font-size: 1rem;
+        line-height: 1.6;
+        overflow-y: auto;
+    }
+
+    .rich-text-editor:focus {
+        outline: none;
+        border-color: var(--primary-color, #6366f1);
+    }
+
+    .rich-text-editor:empty:before {
+        content: attr(placeholder);
+        color: #999;
+    }
+
+    .rich-text-editor h1 {
+        font-size: 1.75rem;
+        margin: 0.5rem 0;
+    }
+
+    .rich-text-editor h2 {
+        font-size: 1.5rem;
+        margin: 0.5rem 0;
+    }
+
+    .rich-text-editor h3 {
+        font-size: 1.25rem;
+        margin: 0.5rem 0;
+    }
+
+    .rich-text-editor blockquote {
+        border-left: 3px solid var(--primary-color, #6366f1);
+        padding-left: 1rem;
+        margin: 0.5rem 0;
+        color: #666;
+    }
+
+    .rich-text-editor a {
+        color: #6366f1;
+        text-decoration: underline;
+    }
+
+    .rich-text-editor a:hover {
+        color: #4f46e5;
+    }
+
+    /* Link Modal */
+    .link-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .link-modal.active {
+        display: flex;
+    }
+
+    .link-modal-content {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        width: 100%;
+        max-width: 400px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .link-modal-content h3 {
+        margin: 0 0 1rem 0;
+        font-size: 1.25rem;
+    }
+
+    .link-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+
+    /* File List Styles */
+    .file-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+    }
+
+    .file-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 0.75rem;
+        background: #f5f5f7;
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        color: #333;
+    }
+
+    .file-item-info {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        overflow: hidden;
+    }
+
+    .file-item-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .file-item-size {
+        color: var(--text-muted, #666);
+        flex-shrink: 0;
+    }
+
+    .file-item-remove {
+        background: none;
+        border: none;
+        color: var(--danger-color, #ef4444);
+        cursor: pointer;
+        padding: 0.25rem;
+        opacity: 0.7;
+    }
+
+    .file-item-remove:hover {
+        opacity: 1;
+    }
+
+    .file-input-hidden {
+        position: absolute;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: 0;
+        cursor: pointer;
+    }
+
+    .file-drop-zone {
+        position: relative;
+    }
+</style>
+
+<script>
+    // Rich Text Editor
+    const editor = document.getElementById('description-editor');
+    const hiddenInput = document.getElementById('id_description');
+    const toolbar = document.getElementById('description-toolbar');
+
+    // Check if cursor is inside a specific tag
+    function isInsideTag(tagName) {
+        const selection = window.getSelection();
+        if (!selection.rangeCount) return false;
+
+        let node = selection.anchorNode;
+        while (node && node !== editor) {
+            if (node.nodeType === 1 && node.tagName.toLowerCase() === tagName.toLowerCase()) {
+                return node;
+            }
+            node = node.parentNode;
+        }
+        return null;
+    }
+
+    // Remove tag by unwrapping its contents
+    function unwrapTag(element) {
+        const parent = element.parentNode;
+        while (element.firstChild) {
+            parent.insertBefore(element.firstChild, element);
+        }
+        parent.removeChild(element);
+    }
+
+    // Toolbar button actions
+    toolbar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.toolbar-btn');
+        if (!btn) return;
+
+        e.preventDefault();
+        const command = btn.dataset.command;
+        const value = btn.dataset.value || null;
+
+        // Special handling for link insertion
+        if (command === 'createLink') {
+            openLinkModal();
+            return;
+        }
+
+        if (command === 'code') {
+            // Toggle code - check if already in code tag
+            const codeElement = isInsideTag('code');
+            if (codeElement) {
+                // Remove code formatting
+                unwrapTag(codeElement);
+            } else {
+                // Wrap selection in code tag
+                const selection = window.getSelection();
+                if (selection.rangeCount > 0 && !selection.isCollapsed) {
+                    const range = selection.getRangeAt(0);
+                    const code = document.createElement('code');
+                    range.surroundContents(code);
+                }
+            }
+        } else if (command === 'formatBlock' && value === 'blockquote') {
+            // Toggle blockquote
+            const quoteElement = isInsideTag('blockquote');
+            if (quoteElement) {
+                // Remove blockquote - convert to paragraph
+                document.execCommand('formatBlock', false, '<p>');
+            } else {
+                document.execCommand('formatBlock', false, '<blockquote>');
+            }
+        } else if (command === 'formatBlock') {
+            // Toggle heading - check if same heading is active
+            const currentBlock = document.queryCommandValue('formatBlock');
+            const tagValue = '<' + value + '>';
+            if (currentBlock.toLowerCase() === value.toLowerCase()) {
+                document.execCommand('formatBlock', false, '<p>');
+            } else {
+                document.execCommand('formatBlock', false, tagValue);
+            }
+        } else {
+            document.execCommand(command, false, value);
+        }
+
+        editor.focus();
+        updateToolbarState();
+    });
+
+    // Update toolbar button states
+    function updateToolbarState() {
+        toolbar.querySelectorAll('.toolbar-btn').forEach(btn => {
+            const command = btn.dataset.command;
+            const value = btn.dataset.value;
+
+            if (['bold', 'italic', 'underline'].includes(command)) {
+                btn.classList.toggle('active', document.queryCommandState(command));
+            } else if (command === 'insertUnorderedList') {
+                btn.classList.toggle('active', document.queryCommandState('insertUnorderedList'));
+            } else if (command === 'insertOrderedList') {
+                btn.classList.toggle('active', document.queryCommandState('insertOrderedList'));
+            } else if (command === 'formatBlock' && value) {
+                const currentBlock = document.queryCommandValue('formatBlock');
+                btn.classList.toggle('active', currentBlock.toLowerCase() === value.toLowerCase());
+            } else if (command === 'code') {
+                btn.classList.toggle('active', !!isInsideTag('code'));
+            }
+        });
+    }
+
+    editor.addEventListener('keyup', updateToolbarState);
+    editor.addEventListener('mouseup', updateToolbarState);
+
+    // Keyboard shortcuts
+    editor.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+            switch (e.key.toLowerCase()) {
+                case 'b':
+                    e.preventDefault();
+                    document.execCommand('bold', false, null);
+                    break;
+                case 'i':
+                    e.preventDefault();
+                    document.execCommand('italic', false, null);
+                    break;
+                case 'u':
+                    e.preventDefault();
+                    document.execCommand('underline', false, null);
+                    break;
+            }
+            updateToolbarState();
+        }
+
+        // Ctrl+K for links
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            openLinkModal();
+        }
+    });
+
+    // Link modal functions
+    let savedSelection = null;
+
+    function openLinkModal() {
+        // Save current selection
+        const selection = window.getSelection();
+        if (selection.rangeCount > 0) {
+            savedSelection = selection.getRangeAt(0).cloneRange();
+            // Pre-fill display text with selected text
+            const selectedText = selection.toString();
+            if (selectedText) {
+                document.getElementById('link-text').value = selectedText;
+            }
+        }
+        document.getElementById('link-modal').classList.add('active');
+        document.getElementById('link-url').focus();
+    }
+
+    function closeLinkModal() {
+        document.getElementById('link-modal').classList.remove('active');
+        document.getElementById('link-url').value = '';
+        document.getElementById('link-text').value = '';
+        savedSelection = null;
+    }
+
+    function insertLink() {
+        const url = document.getElementById('link-url').value.trim();
+        let text = document.getElementById('link-text').value.trim();
+
+        if (!url) {
+            alert('Please enter a URL');
+            return;
+        }
+
+        // Restore selection
+        if (savedSelection) {
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(savedSelection);
+        }
+
+        editor.focus();
+
+        // If no display text, use URL
+        if (!text) {
+            text = url;
+        }
+
+        // Check if there's selected text
+        const selection = window.getSelection();
+        if (selection.toString()) {
+            // Wrap selected text with link
+            document.execCommand('createLink', false, url);
+        } else {
+            // Insert new link with text
+            const link = document.createElement('a');
+            link.href = url;
+            link.textContent = text;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+
+            const range = selection.getRangeAt(0);
+            range.insertNode(link);
+            range.setStartAfter(link);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+
+        // Set target="_blank" for all links
+        editor.querySelectorAll('a').forEach(a => {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+        });
+
+        closeLinkModal();
+    }
+
+    // Close modal on escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.getElementById('link-modal').classList.contains('active')) {
+            closeLinkModal();
+        }
+    });
+
+    // Close modal on background click
+    document.getElementById('link-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'link-modal') {
+            closeLinkModal();
+        }
+    });
+
+    // Sync editor content to hidden input on form submit
+    document.getElementById('content-form').addEventListener('submit', () => {
+        hiddenInput.value = editor.innerHTML;
+    });
+
+    // Multi-file upload handling
+    const fileInput = document.getElementById('id_files');
+    const fileList = document.getElementById('file-list');
+    const fileCount = document.getElementById('file-count');
+    const dropZone = document.getElementById('file-drop-zone');
+    const MAX_FILES = 10;
+
+    let selectedFiles = [];
+
+    function updateFileList() {
+        fileList.innerHTML = '';
+
+        if (selectedFiles.length === 0) {
+            fileCount.textContent = 'No files selected';
+            dropZone.classList.remove('has-file');
+            return;
+        }
+
+        fileCount.textContent = `${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''} selected`;
+        dropZone.classList.add('has-file');
+
+        selectedFiles.forEach((file, index) => {
+            const item = document.createElement('div');
+            item.className = 'file-item';
+            item.innerHTML = `
+                <div class="file-item-info">
+                    <span class="file-item-name">${file.name}</span>
+                    <span class="file-item-size">${formatFileSize(file.size)}</span>
+                </div>
+                <button type="button" class="file-item-remove" data-index="${index}">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            `;
+            fileList.appendChild(item);
+        });
+
+        // Update the actual file input with DataTransfer
+        const dt = new DataTransfer();
+        selectedFiles.forEach(file => dt.items.add(file));
+        fileInput.files = dt.files;
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    function addFiles(files) {
+        const remaining = MAX_FILES - selectedFiles.length;
+        const newFiles = Array.from(files).slice(0, remaining);
+
+        if (files.length > remaining) {
+            alert(`You can only upload up to ${MAX_FILES} files. Only the first ${remaining} file(s) were added.`);
+        }
+
+        selectedFiles = [...selectedFiles, ...newFiles];
+        updateFileList();
+    }
+
+    fileInput.addEventListener('change', (e) => {
+        addFiles(e.target.files);
+    });
+
+    // Remove file
+    fileList.addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('.file-item-remove');
+        if (removeBtn) {
+            const index = parseInt(removeBtn.dataset.index);
+            selectedFiles.splice(index, 1);
+            updateFileList();
+        }
+    });
+
+    // Drag and drop
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) {
+            addFiles(e.dataTransfer.files);
+        }
+    });
+</script>
+{% endblock %}

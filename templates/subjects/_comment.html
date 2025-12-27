@@ -1,0 +1,52 @@
+﻿{% with current_depth=depth|default:0 %}
+<div class="comment {% if current_depth %}reply{% endif %}{% if is_pinned %} pinned-comment{% endif %}" style="margin-left: {{ current_depth }}rem;" id="comment-{{ comment.id }}">
+{% if comment.is_deleted %}
+<div class="comment-deleted"><em>[Deleted by {{ comment.deleted_by }}]</em></div>
+{% else %}
+<div class="comment-header">
+<div class="comment-avatar{% if current_depth %} small{% endif %}">{{ comment.user.username|slice:":1"|upper }}</div>
+<div class="comment-meta">
+<div class="comment-author-row">
+<span class="comment-author">{{ comment.user.username }}</span>
+{% if is_pinned %}<span class="badge badge-pinned">Pinned</span>{% endif %}
+{% if comment.user.id == post_author_id %}<span class="badge badge-author">OP</span>{% endif %}
+{% if comment.user.id in subject_mod_ids %}<span class="badge badge-mod">MOD</span>{% endif %}
+{% if comment.user.id == file.subject.room.created_by.id %}<span class="badge badge-admin">ADMIN</span>{% endif %}
+</div>
+<span class="comment-date">{{ comment.created_at|timesince }} ago{% if comment.is_edited %} - edited{% endif %}</span>
+</div>
+{% if comment.user == user or role == 'admin' or is_user_subject_mod or file.uploaded_by == user %}
+<div class="dropdown comment-dropdown" data-dropdown>
+<button class="dropdown-toggle" type="button" onclick="event.stopPropagation(); toggleDropdown(this);">...</button>
+<div class="dropdown-menu">
+{% if comment.user == user %}<button class="dropdown-item" onclick="event.stopPropagation(); editComment('{{ comment.id }}');">Edit</button>{% endif %}
+{% if not comment.parent %}{% if file.uploaded_by == user or role == 'admin' or is_user_subject_mod %}<button class="dropdown-item" onclick="event.stopPropagation(); togglePinComment('{{ comment.id }}');">{% if comment.is_pinned %}Unpin{% else %}Pin{% endif %}</button>{% endif %}{% endif %}
+{% if comment.user == user or role == 'admin' %}<button class="dropdown-item danger" onclick="event.stopPropagation(); deleteComment('{{ comment.id }}');">Delete</button>{% elif is_user_subject_mod and comment.user.id not in subject_mod_ids and comment.user.id != file.subject.room.created_by.id %}<button class="dropdown-item danger" onclick="event.stopPropagation(); deleteComment('{{ comment.id }}');">Delete</button>{% endif %}
+</div>
+</div>
+{% endif %}
+</div>
+{% if comment.content %}<div class="comment-content" id="comment-content-{{ comment.id }}">{{ comment.content|linebreaks }}</div>{% endif %}
+{% if comment.image %}<div class="comment-image" onclick="openLightbox('{{ comment.image.url }}')"><img src="{{ comment.image.url }}" alt="Comment image" loading="lazy"></div>{% endif %}
+<div class="comment-actions">
+<button class="like-btn{% if comment.id in user_liked_comments %} liked{% endif %}" id="like-btn-{{ comment.id }}" onclick="toggleCommentLike('{{ comment.id }}')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> <span id="like-count-{{ comment.id }}">{{ comment.like_count }}</span></button>
+<button class="btn btn-ghost btn-sm reply-toggle" data-comment-id="{{ comment.id }}"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg> Reply</button>
+</div>
+<form method="post" enctype="multipart/form-data" class="reply-form" id="reply-form-{{ comment.id }}" style="display: none;">
+{% csrf_token %}
+<input type="hidden" name="parent_id" value="{{ comment.id }}">
+<textarea name="content" class="form-input" placeholder="Write a reply..." rows="2"></textarea>
+<div class="reply-form-actions">
+<button type="submit" class="btn btn-primary btn-sm">Reply</button>
+</div>
+</form>
+{% endif %}
+{% if comment.replies.count > 0 %}
+<div class="replies">
+{% for reply in comment.replies.all %}
+{% include "subjects/_comment.html" with comment=reply depth=current_depth|add:1 %}
+{% endfor %}
+</div>
+{% endif %}
+</div>
+{% endwith %}

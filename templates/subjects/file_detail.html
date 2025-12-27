@@ -1,0 +1,1343 @@
+{% extends 'base.html' %}
+{% load subject_extras embed_utils %}
+
+{% block title %}{{ file.title }} - {{ subject.name }}{% endblock %}
+
+{% block content %}
+<style>
+    /* File info card overflow fix for dropdown */
+    .file-info.card {
+        overflow: visible;
+    }
+
+    .file-info.card .card-body {
+        overflow: visible;
+    }
+
+    /* Clickable images */
+    .file-viewer-preview img,
+    .comment-image img {
+        cursor: pointer;
+        transition: opacity 0.2s;
+    }
+
+    .file-viewer-preview img:hover,
+    .comment-image img:hover {
+        opacity: 0.9;
+    }
+
+    /* Lightbox Modal */
+    .lightbox-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.9);
+        z-index: 10000;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+    }
+
+    .lightbox-modal.active {
+        display: flex;
+    }
+
+    .lightbox-modal img {
+        max-width: 90vw;
+        max-height: 90vh;
+        object-fit: contain;
+        border-radius: 8px;
+    }
+
+    .lightbox-close {
+        position: absolute;
+        top: 20px;
+        right: 30px;
+        color: white;
+        font-size: 30px;
+        cursor: pointer;
+    }
+
+    /* Reaction Tooltip Styles */
+    .reaction-tooltip-wrapper {
+        position: relative;
+        display: inline-block;
+    }
+
+    .reaction-tooltip {
+        display: none;
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, #1a1a2e, #16213e);
+        border: 1px solid rgba(124, 58, 237, 0.3);
+        color: #e0e0e0;
+        padding: 0.625rem 0.875rem;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        white-space: nowrap;
+        z-index: 1000;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(124, 58, 237, 0.1);
+    }
+
+    .reaction-tooltip::after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        border: 8px solid transparent;
+        border-top-color: #16213e;
+    }
+
+    .reaction-tooltip-wrapper:hover .reaction-tooltip {
+        display: block;
+        animation: tooltipFadeIn 0.15s ease-out;
+    }
+
+    @keyframes tooltipFadeIn {
+        from {
+            opacity: 0;
+            transform: translateX(-50%) translateY(4px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    }
+
+    .reaction-tooltip .you {
+        color: #a78bfa;
+        font-weight: 600;
+    }
+
+    .reaction-tooltip .more {
+        color: #888;
+        font-style: italic;
+    }
+
+    /* Code and Quote styling for file descriptions */
+    .file-info-description {
+        font-size: 0.875rem;
+        line-height: 1.6;
+    }
+
+    .file-info-description a {
+        color: #6366f1;
+        text-decoration: underline;
+    }
+
+    .file-info-description a:hover {
+        color: #4f46e5;
+    }
+
+    .file-info-description blockquote {
+        border-left: 3px solid #6366f1;
+        padding-left: 1rem;
+        margin: 0.5rem 0;
+        color: #64748b;
+        font-style: italic;
+        background: #f8fafc;
+        padding: 0.5rem 1rem;
+        border-radius: 0 6px 6px 0;
+    }
+
+    /* Responsive embed container for YouTube, etc. */
+    .embed-container {
+        position: relative;
+        width: 100%;
+        max-width: 560px;
+        margin: 1rem 0;
+        padding-bottom: 56.25%;
+        /* 16:9 aspect ratio */
+        height: 0;
+        overflow: hidden;
+        border-radius: 8px;
+        background: #000;
+    }
+
+    .embed-container iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+
+    /* Remove gap between carousel and info card */
+    .file-info.card {
+        margin-top: 0 !important;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+    }
+
+    .file-carousel {
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    .file-viewer-preview.card {
+        border-radius: 12px 12px 0 0;
+    }
+
+    /* File Carousel Styles */
+    .file-carousel {
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #f5f5f7;
+    }
+
+    .carousel-container {
+        display: flex;
+        transition: transform 0.3s ease;
+    }
+
+    .carousel-slide {
+        flex: 0 0 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 400px;
+        max-height: 600px;
+    }
+
+    .carousel-slide img {
+        max-width: 100%;
+        max-height: 500px;
+        object-fit: contain;
+    }
+
+    .carousel-slide video {
+        max-width: 100%;
+        max-height: 500px;
+    }
+
+    .carousel-slide .doc-preview {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        text-align: center;
+        color: #666;
+    }
+
+    .carousel-slide .doc-preview svg {
+        margin-bottom: 1rem;
+        color: #999;
+    }
+
+    .carousel-slide .doc-preview .filename {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #333;
+    }
+
+    .carousel-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.9);
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        z-index: 10;
+        transition: all 0.2s;
+    }
+
+    .carousel-nav:hover {
+        background: white;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .carousel-nav.prev {
+        left: 12px;
+    }
+
+    .carousel-nav.next {
+        right: 12px;
+    }
+
+    .carousel-nav svg {
+        width: 20px;
+        height: 20px;
+        color: #333;
+    }
+
+    .carousel-dots {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.95);
+    }
+
+    .carousel-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ddd;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .carousel-dot.active {
+        background: #6366f1;
+        transform: scale(1.2);
+    }
+
+    .carousel-counter {
+        position: absolute;
+        bottom: 60px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.6);
+        color: white;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+    }
+</style>
+
+<div class="breadcrumb">
+    <a href="{% url 'home' %}">Rooms</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{% url 'room_detail' room.room_id %}">{{ room.name }}</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{% url 'subject_detail' room.room_id subject.id %}">{{ subject.name }}</a>
+    <span class="breadcrumb-sep">/</span>
+    <span>{{ file.title }}</span>
+</div>
+
+<!-- File Preview Section (Top) -->
+<div class="file-viewer-main">
+    {% if file.attachments.exists %}
+    <!-- Carousel for multiple attachments -->
+    <div class="file-carousel card" id="file-carousel">
+        <div class="carousel-container" id="carousel-container">
+            {% for attachment in file.attachments.all %}
+            <div class="carousel-slide" data-index="{{ forloop.counter0 }}">
+                {% if attachment.file_type == 'image' %}
+                <img src="{{ attachment.file.url }}" alt="{{ file.title }}"
+                    onclick="openLightbox('{{ attachment.file.url }}')" style="cursor:pointer;">
+                {% elif attachment.file_type == 'video' %}
+                <video controls>
+                    <source src="{{ attachment.file.url }}">
+                    Your browser does not support video playback.
+                </video>
+                {% elif attachment.file_type == 'audio' %}
+                <div class="doc-preview">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.5">
+                        <path d="M9 18V5l12-2v13" />
+                        <circle cx="6" cy="18" r="3" />
+                        <circle cx="18" cy="16" r="3" />
+                    </svg>
+                    <audio controls>
+                        <source src="{{ attachment.file.url }}">
+                    </audio>
+                </div>
+                {% else %}
+                <div class="doc-preview">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                    </svg>
+                    <p class="filename">.{{ attachment.file_extension|upper }} file</p>
+                    <p>{{ attachment.file_size_display }}</p>
+                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                        <a href="{{ attachment.file.url }}" class="btn btn-primary btn-sm" download>Download</a>
+                        <a href="{{ attachment.file.url }}" class="btn btn-secondary btn-sm" target="_blank">Open</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if file.attachment_count > 1 %}
+        <button class="carousel-nav prev" onclick="carouselPrev()">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <polyline points="15 18 9 12 15 6" />
+            </svg>
+        </button>
+        <button class="carousel-nav next" onclick="carouselNext()">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <polyline points="9 18 15 12 9 6" />
+            </svg>
+        </button>
+        <div class="carousel-counter" id="carousel-counter">1 / {{ file.attachment_count }}</div>
+        <div class="carousel-dots" id="carousel-dots">
+            {% for attachment in file.attachments.all %}
+            <button class="carousel-dot {% if forloop.first %}active{% endif %}"
+                onclick="goToSlide({{ forloop.counter0 }})" data-index="{{ forloop.counter0 }}"></button>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% elif file.file %}
+    <div class="file-viewer-preview card">
+        {% if file.file_type == 'image' %}
+        <img src="{{ file.file.url }}" alt="{{ file.title }}" class="file-viewer-image"
+            onclick="openLightbox('{{ file.file.url }}')" style="cursor:pointer;">
+        {% elif file.file_type == 'video' %}
+        <video controls class="file-viewer-video">
+            <source src="{{ file.file.url }}" type="video/mp4">
+            Your browser does not support video playback.
+        </video>
+        {% elif file.file_type == 'audio' %}
+        <div class="file-viewer-audio-container">
+            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.5">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+            </svg>
+            <audio controls class="file-viewer-audio">
+                <source src="{{ file.file.url }}">
+            </audio>
+        </div>
+        {% elif file.file_extension == 'pdf' %}
+        <!-- PDF Viewer using object tag with fallback -->
+        <object data="{{ file.file.url }}" type="application/pdf" style="width: 100%; height: 600px;">
+            <div class="file-viewer-document">
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.5">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                </svg>
+                <p class="file-viewer-filename">{{ file.title }}</p>
+                <p class="file-viewer-hint">PDF preview not available in this browser</p>
+                <a href="{{ file.file.url }}" class="btn btn-primary" download>Download PDF</a>
+                <a href="{{ file.file.url }}" class="btn btn-secondary" target="_blank">Open in New Tab</a>
+            </div>
+        </object>
+        {% elif file.file_extension == 'txt' %}
+        <!-- Text File Viewer -->
+        <div class="file-viewer-text card-body">
+            <pre id="text-content">Loading...</pre>
+        </div>
+        <script>
+            fetch('{{ file.file.url }}').then(r => r.text()).then(t => {
+                document.getElementById('text-content').textContent = t;
+            }).catch(() => {
+                document.getElementById('text-content').textContent = 'Could not load file content.';
+            });
+        </script>
+        {% else %}
+        <!-- Other Documents - Download Card -->
+        <div class="file-viewer-document">
+            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+            </svg>
+            <p class="file-viewer-filename">{{ file.title }}</p>
+            <p class="file-viewer-hint">.{{ file.file_extension|upper }} file - {{ file.file_size_display }}</p>
+            <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                <a href="{{ file.file.url }}" class="btn btn-primary" download>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" x2="12" y1="15" y2="3" />
+                    </svg>
+                    Download
+                </a>
+                <a href="{{ file.file.url }}" class="btn btn-secondary" target="_blank">Open in New Tab</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- File Info & Actions -->
+    <div class="file-info card" style="margin-top: 1rem;">
+        <div class="card-body">
+            <div class="file-info-header">
+                <h1 class="file-info-title">{{ file.title }}</h1>
+                <div class="dropdown" data-dropdown>
+                    <button class="dropdown-toggle" type="button" onclick="toggleDropdown(this)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="5" r="1"></circle>
+                            <circle cx="12" cy="12" r="1"></circle>
+                            <circle cx="12" cy="19" r="1"></circle>
+                        </svg>
+                    </button>
+                    <div class="dropdown-menu">
+                        {% if file.file %}
+                        <a href="{{ file.file.url }}" class="dropdown-item" download>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Download
+                        </a>
+                        {% endif %}
+                        {% if file.uploaded_by == user or role in 'admin,moderator' %}
+                        <a href="{% url 'file_edit' room.room_id subject.id file.id %}" class="dropdown-item">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                            Edit
+                        </a>
+                        {% endif %}
+                        {% if role in 'admin,moderator' %}
+                        <div class="dropdown-divider"></div>
+                        <form method="post" action="{% url 'file_toggle_hide' room.room_id subject.id file.id %}"
+                            style="display: contents;">
+                            {% csrf_token %}
+                            <button type="submit" class="dropdown-item">
+                                {% if file.is_hidden %}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                Show File
+                                {% else %}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <path
+                                        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                                    </path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                                Hide File
+                                {% endif %}
+                            </button>
+                        </form>
+                        {% endif %}
+                        {% if file.uploaded_by == user or role in 'admin,moderator' %}
+                        <div class="dropdown-divider"></div>
+                        <a href="{% url 'file_delete' room.room_id subject.id file.id %}" class="dropdown-item danger">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <path
+                                    d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+                                </path>
+                            </svg>
+                            Delete
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% if file.description %}
+            <div class="file-info-description">{{ file.description|embedify }}</div>
+            {% endif %}
+            <div class="file-info-meta">
+                <span class="file-badge {{ file.file_type }}">{{ file.get_file_type_display }}</span>
+                {% if file.file %}<span>{{ file.file_size_display }}</span>{% endif %}
+                <span>Uploaded by {{ file.uploaded_by.username }}</span>
+                <span title="{{ file.uploaded_at|date:'M d, Y, g:i A' }}">{{ file.uploaded_at|date:"M d, Y, g:i A" }}
+                    ({{ file.uploaded_at|timesince }} ago)</span>
+                {% if file.is_hidden %}
+                <span class="badge badge-secondary">Hidden</span>
+                {% endif %}
+            </div>
+
+            <!-- Reactions Bar -->
+            <div class="reactions-bar" id="reactions-bar">
+                <!-- Show emojis with reactions -->
+                {% for emoji, count in reactions.items %}
+                <div class="reaction-tooltip-wrapper">
+                    <button class="reaction-btn {% if emoji in user_reactions %}active{% endif %}"
+                        onclick="toggleReaction('{{ emoji }}')" data-emoji="{{ emoji }}">
+                        <span class="reaction-emoji">{{ emoji }}</span>
+                        <span class="reaction-count">{{ count }}</span>
+                    </button>
+                    <div class="reaction-tooltip">
+                        {% with users=reaction_users|get_item:emoji %}
+                        {% for username in users %}{% if username == user.username %}<span class="you">You</span>{% else
+                        %}{{ username }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                        {% if count > 5 %}<span class="more"> +{{ count|add:"-5" }} more</span>{% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+                {% empty %}
+                <!-- No reactions yet, just show add button -->
+                {% endfor %}
+
+                <!-- Add Reaction Button -->
+                <div class="add-reaction-wrapper">
+                    <button class="add-reaction-btn" onclick="toggleReactionPicker()" title="Add reaction">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                            <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                            <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                        </svg>
+                    </button>
+                    <div class="reaction-picker" id="reaction-picker" style="display: none;">
+                        {% for emoji, name in emoji_choices %}
+                        <button class="picker-emoji {% if emoji in user_reactions %}active{% endif %}"
+                            onclick="toggleReaction('{{ emoji }}')" title="{{ name }}">{{ emoji }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Comments Section (Below) -->
+<div class="comments-section card">
+    <div class="card-body">
+        <h2 class="comments-title">Comments ({{ pinned_comments.count|add:comments.count }})</h2>
+
+        <!-- Comment Form with Image Support -->
+        <form method="post" enctype="multipart/form-data" class="comment-form" id="comment-form">
+            {% csrf_token %}
+            {{ form.content }}
+            <div id="image-preview-container" class="image-preview-container" style="display: none;">
+                <img id="image-preview" class="comment-image-preview" alt="Preview">
+                <button type="button" class="image-preview-remove" onclick="clearImagePreview()">×</button>
+            </div>
+            <div class="comment-form-actions">
+                <label class="btn btn-ghost btn-sm" title="Attach image or GIF" style="cursor: pointer;">
+                    <input type="file" name="image" id="comment-image-input" accept="image/*,.gif"
+                        style="display: none;" onchange="showImagePreview(this)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 21"></polyline>
+                    </svg>
+                </label>
+                <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
+            </div>
+        </form>
+
+        <!-- Pinned Comments -->
+        {% if pinned_comments %}
+        <div class="pinned-comments-section">
+            {% for comment in pinned_comments %}
+            {% include "subjects/_comment.html" with comment=comment depth=0 is_pinned=True %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Comments List with Nested Replies -->
+        <div class="comments-list">
+            {% for comment in comments %}
+            {% include "subjects/_comment.html" with comment=comment depth=0 %}
+            {% empty %}
+            <p class="no-comments">No comments yet. Be the first to comment!</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // Carousel functionality
+    let currentSlide = 0;
+    const totalSlides = {{ file.attachment_count }};
+
+    function updateCarousel() {
+        const container = document.getElementById('carousel-container');
+        const counter = document.getElementById('carousel-counter');
+        const dots = document.querySelectorAll('.carousel-dot');
+
+        if (container) {
+            container.style.transform = `translateX(-${currentSlide * 100}%)`;
+        }
+        if (counter) {
+            counter.textContent = `${currentSlide + 1} / ${totalSlides}`;
+        }
+        dots.forEach((dot, i) => {
+            dot.classList.toggle('active', i === currentSlide);
+        });
+    }
+
+    function carouselNext() {
+        if (currentSlide < totalSlides - 1) {
+            currentSlide++;
+            updateCarousel();
+        }
+    }
+
+    function carouselPrev() {
+        if (currentSlide > 0) {
+            currentSlide--;
+            updateCarousel();
+        }
+    }
+
+    function goToSlide(index) {
+        currentSlide = index;
+        updateCarousel();
+    }
+
+    // Keyboard navigation for carousel
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') carouselPrev();
+        if (e.key === 'ArrowRight') carouselNext();
+    });
+
+    function closeDropdowns() {
+        document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+    }
+
+    function toggleDropdown(btn) {
+        event.stopPropagation();
+        const dropdown = btn.closest('.dropdown');
+        const isOpen = dropdown.classList.contains('open');
+        closeDropdowns();
+        if (!isOpen) dropdown.classList.add('open');
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.dropdown')) {
+            closeDropdowns();
+        }
+    });
+
+    document.querySelectorAll('.reply-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var commentId = this.getAttribute('data-comment-id');
+            var form = document.getElementById('reply-form-' + commentId);
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        });
+    });
+
+    // Image preview for comment form
+    function showImagePreview(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById('image-preview').src = e.target.result;
+                document.getElementById('image-preview-container').style.display = 'inline-block';
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function clearImagePreview() {
+        document.getElementById('comment-image-input').value = '';
+        document.getElementById('image-preview-container').style.display = 'none';
+    }
+
+    // Image preview for reply forms
+    function showReplyPreview(input, commentId) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById('reply-preview-img-' + commentId).src = e.target.result;
+                document.getElementById('reply-preview-' + commentId).style.display = 'inline-block';
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function clearReplyPreview(commentId) {
+        document.getElementById('reply-image-' + commentId).value = '';
+        document.getElementById('reply-preview-' + commentId).style.display = 'none';
+    }
+
+    // Reaction picker toggle
+    function toggleReactionPicker() {
+        const picker = document.getElementById('reaction-picker');
+        picker.style.display = picker.style.display === 'none' ? 'flex' : 'none';
+    }
+
+    // Toggle reaction on post
+    function toggleReaction(emoji) {
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        fetch("{% url 'react_to_post' room.room_id subject.id file.id %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken
+            },
+            body: 'emoji=' + encodeURIComponent(emoji)
+        })
+            .then(response => response.json())
+            .then(data => {
+                // Reload page to update reactions display
+                location.reload();
+            });
+    }
+
+    // Toggle like on comment
+    function toggleCommentLike(commentId) {
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const roomId = "{{ room.room_id }}";
+        const subjectId = "{{ subject.id }}";
+        const fileId = "{{ file.id }}";
+
+        fetch(`/room/${roomId}/subject/${subjectId}/file/${fileId}/comment/${commentId}/like/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                const btn = document.getElementById('like-btn-' + commentId);
+                const count = document.getElementById('like-count-' + commentId);
+
+                if (data.liked) {
+                    btn.classList.add('liked');
+                } else {
+                    btn.classList.remove('liked');
+                }
+                count.textContent = data.like_count;
+            });
+    }
+
+    // Close reaction picker when clicking outside
+    document.addEventListener('click', function (e) {
+        const picker = document.getElementById('reaction-picker');
+        const wrapper = document.querySelector('.add-reaction-wrapper');
+        if (picker && wrapper && !wrapper.contains(e.target)) {
+            picker.style.display = 'none';
+        }
+    });
+
+    // Custom Modal Functions
+    let currentEditCommentId = null;
+    let currentDeleteCommentId = null;
+
+    function showEditModal(commentId) {
+        currentEditCommentId = commentId;
+        const contentEl = document.getElementById('comment-content-' + commentId);
+        const currentContent = contentEl.innerText.trim();
+
+        const modal = document.getElementById('edit-comment-modal');
+        const textarea = document.getElementById('edit-comment-textarea');
+        textarea.value = currentContent;
+
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        textarea.focus();
+        closeDropdowns();
+    }
+
+    function closeEditModal() {
+        const modal = document.getElementById('edit-comment-modal');
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+        currentEditCommentId = null;
+    }
+
+    function submitEditComment() {
+        const textarea = document.getElementById('edit-comment-textarea');
+        const newContent = textarea.value.trim();
+
+        if (newContent === '') {
+            return;
+        }
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const roomId = "{{ room.room_id }}";
+        const subjectId = "{{ subject.id }}";
+        const fileId = "{{ file.id }}";
+
+        fetch(`/room/${roomId}/subject/${subjectId}/file/${fileId}/comment/${currentEditCommentId}/edit/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken
+            },
+            body: 'content=' + encodeURIComponent(newContent)
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    showAlertModal(data.error || 'Error editing comment');
+                }
+            })
+            .catch(() => {
+                showAlertModal('Network error. Please try again.');
+            });
+    }
+
+    function showDeleteModal(commentId) {
+        currentDeleteCommentId = commentId;
+        const modal = document.getElementById('delete-comment-modal');
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        closeDropdowns();
+    }
+
+    function closeDeleteModal() {
+        const modal = document.getElementById('delete-comment-modal');
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+        currentDeleteCommentId = null;
+    }
+
+    function confirmDeleteComment() {
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const roomId = "{{ room.room_id }}";
+        const subjectId = "{{ subject.id }}";
+        const fileId = "{{ file.id }}";
+
+        fetch(`/room/${roomId}/subject/${subjectId}/file/${fileId}/comment/${currentDeleteCommentId}/delete/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    closeDeleteModal();
+                    showAlertModal(data.error || 'Error deleting comment');
+                }
+            })
+            .catch(() => {
+                closeDeleteModal();
+                showAlertModal('Network error. Please try again.');
+            });
+    }
+
+    // Alert Modal for error messages
+    function showAlertModal(message) {
+        const modal = document.getElementById('alert-modal');
+        const messageEl = document.getElementById('alert-modal-message');
+        messageEl.textContent = message;
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeAlertModal() {
+        const modal = document.getElementById('alert-modal');
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    // Legacy function names for backwards compatibility with onclick handlers
+    function editComment(commentId) {
+        showEditModal(commentId);
+    }
+
+    function deleteComment(commentId) {
+        showDeleteModal(commentId);
+    }
+
+    // Pin/Unpin comment function
+    function togglePinComment(commentId) {
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const roomId = "{{ room.room_id }}";
+        const subjectId = "{{ subject.id }}";
+        const fileId = "{{ file.id }}";
+
+        fetch(`/room/${roomId}/subject/${subjectId}/file/${fileId}/comment/${commentId}/pin/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    showAlertModal(data.error || 'Error pinning comment');
+                }
+            })
+            .catch(() => {
+                showAlertModal('Network error. Please try again.');
+            });
+
+        closeDropdowns();
+    }
+
+    // Lightbox for images
+    function openLightbox(imageUrl) {
+        const modal = document.getElementById('lightbox-modal');
+        const img = document.getElementById('lightbox-img');
+        img.src = imageUrl;
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+        const modal = document.getElementById('lightbox-modal');
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    // Close modals on Escape key
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeLightbox();
+            closeEditModal();
+            closeDeleteModal();
+            closeAlertModal();
+        }
+    });
+
+    // AJAX Comment Submission
+    const commentUrl = '/room/{{ room.room_id }}/subject/{{ subject.id }}/file/{{ file.id }}/comment/add/';
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    // Main comment form
+    document.getElementById('comment-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        submitComment(this, null);
+    });
+
+    function submitComment(form, parentId) {
+        const formData = new FormData(form);
+        if (parentId) {
+            formData.set('parent_id', parentId);
+        }
+
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Posting...';
+
+        fetch(commentUrl, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+            body: formData
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    // Insert the new comment/reply
+                    if (data.parent_id) {
+                        // It's a reply - insert into replies div
+                        const parentComment = document.getElementById('comment-' + data.parent_id);
+                        let repliesDiv = parentComment.querySelector('.replies');
+                        if (!repliesDiv) {
+                            repliesDiv = document.createElement('div');
+                            repliesDiv.className = 'replies';
+                            parentComment.appendChild(repliesDiv);
+                        }
+                        repliesDiv.insertAdjacentHTML('beforeend', data.html);
+                        // Hide and reset reply form
+                        const replyForm = document.getElementById('reply-form-' + data.parent_id);
+                        if (replyForm) {
+                            replyForm.style.display = 'none';
+                            replyForm.reset();
+                        }
+                    } else {
+                        // It's a top-level comment - add to comments list
+                        const commentsList = document.querySelector('.comments-list');
+                        const noComments = commentsList.querySelector('.no-comments');
+                        if (noComments) noComments.remove();
+                        commentsList.insertAdjacentHTML('afterbegin', data.html);
+                        form.reset();
+                        clearImagePreview();
+                    }
+                    // Update comment count
+                    const countEl = document.querySelector('.comments-title');
+                    if (countEl) {
+                        const match = countEl.textContent.match(/\((\d+)\)/);
+                        if (match) {
+                            const newCount = parseInt(match[1]) + 1;
+                            countEl.textContent = 'Comments (' + newCount + ')';
+                        }
+                    }
+                    // Re-bind reply toggles for new elements
+                    bindReplyToggles();
+                } else {
+                    showAlertModal(data.error || 'Error posting comment');
+                }
+            })
+            .catch(() => showAlertModal('Network error. Please try again.'))
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+            });
+    }
+
+    // Bind reply form submissions
+    function bindReplyForms() {
+        document.querySelectorAll('.reply-form').forEach(form => {
+            if (!form.dataset.bound) {
+                form.dataset.bound = 'true';
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const parentId = this.querySelector('[name="parent_id"]').value;
+                    submitComment(this, parentId);
+                });
+            }
+        });
+    }
+
+    function bindReplyToggles() {
+        document.querySelectorAll('.reply-toggle').forEach(btn => {
+            if (!btn.dataset.bound) {
+                btn.dataset.bound = 'true';
+                btn.addEventListener('click', function () {
+                    const commentId = this.getAttribute('data-comment-id');
+                    const form = document.getElementById('reply-form-' + commentId);
+                    if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
+                });
+            }
+        });
+        bindReplyForms();
+    }
+
+    // Initial binding
+    bindReplyForms();
+</script>
+
+<style>
+    /* Custom Modal Styles */
+    .custom-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 10001;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(4px);
+    }
+
+    .custom-modal.active {
+        display: flex;
+    }
+
+    .custom-modal-content {
+        background: var(--bg-card, #1e1e2e);
+        border-radius: 12px;
+        padding: 1.5rem;
+        max-width: 500px;
+        width: 90%;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        animation: modalSlideIn 0.2s ease-out;
+    }
+
+    @keyframes modalSlideIn {
+        from {
+            opacity: 0;
+            transform: scale(0.95) translateY(-10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+
+    .custom-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-color, #333);
+    }
+
+    .custom-modal-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary, #fff);
+        margin: 0;
+    }
+
+    .custom-modal-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        color: var(--text-secondary, #888);
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+        transition: color 0.2s;
+    }
+
+    .custom-modal-close:hover {
+        color: var(--text-primary, #fff);
+    }
+
+    .custom-modal-body {
+        margin-bottom: 1.5rem;
+    }
+
+    .custom-modal-body textarea {
+        width: 100%;
+        min-height: 120px;
+        padding: 0.75rem;
+        border: 1px solid var(--border-color, #333);
+        border-radius: 8px;
+        background: var(--bg-input, #12121a);
+        color: var(--text-primary, #fff);
+        font-size: 1rem;
+        resize: vertical;
+        font-family: inherit;
+    }
+
+    .custom-modal-body textarea:focus {
+        outline: none;
+        border-color: var(--primary, #7c3aed);
+        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+    }
+
+    .custom-modal-body p {
+        color: var(--text-secondary, #aaa);
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    .custom-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+    }
+
+    .modal-btn {
+        padding: 0.625rem 1.25rem;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+    }
+
+    .modal-btn-secondary {
+        background: var(--bg-hover, #2a2a3a);
+        color: var(--text-primary, #fff);
+    }
+
+    .modal-btn-secondary:hover {
+        background: var(--bg-active, #3a3a4a);
+    }
+
+    .modal-btn-primary {
+        background: var(--primary, #7c3aed);
+        color: #fff;
+    }
+
+    .modal-btn-primary:hover {
+        background: var(--primary-hover, #6d28d9);
+    }
+
+    .modal-btn-danger {
+        background: #ef4444;
+        color: #fff;
+    }
+
+    .modal-btn-danger:hover {
+        background: #dc2626;
+    }
+
+    /* Pinned Comments Styles */
+    .pinned-comments-section {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color, #333);
+    }
+
+    .pinned-comment {
+        background: linear-gradient(135deg, rgba(124, 58, 237, 0.08), rgba(124, 58, 237, 0.02));
+        border: 1px solid rgba(124, 58, 237, 0.2) !important;
+        border-radius: 12px;
+    }
+
+    .badge-pinned {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        background: linear-gradient(135deg, #7c3aed, #a855f7);
+        color: #fff;
+        padding: 0.125rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    .badge-pinned svg {
+        flex-shrink: 0;
+    }
+</style>
+
+<!-- Image Lightbox Modal -->
+<div id="lightbox-modal" class="lightbox-modal" onclick="closeLightbox()">
+    <span class="lightbox-close">&times;</span>
+    <img id="lightbox-img" src="" alt="Full size image">
+</div>
+
+<!-- Edit Comment Modal -->
+<div id="edit-comment-modal" class="custom-modal" onclick="if(event.target === this) closeEditModal()">
+    <div class="custom-modal-content">
+        <div class="custom-modal-header">
+            <h3 class="custom-modal-title">Edit Comment</h3>
+            <button class="custom-modal-close" onclick="closeEditModal()">&times;</button>
+        </div>
+        <div class="custom-modal-body">
+            <textarea id="edit-comment-textarea" placeholder="Edit your comment..."></textarea>
+        </div>
+        <div class="custom-modal-footer">
+            <button class="modal-btn modal-btn-secondary" onclick="closeEditModal()">Cancel</button>
+            <button class="modal-btn modal-btn-primary" onclick="submitEditComment()">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Comment Modal -->
+<div id="delete-comment-modal" class="custom-modal" onclick="if(event.target === this) closeDeleteModal()">
+    <div class="custom-modal-content">
+        <div class="custom-modal-header">
+            <h3 class="custom-modal-title">Delete Comment</h3>
+            <button class="custom-modal-close" onclick="closeDeleteModal()">&times;</button>
+        </div>
+        <div class="custom-modal-body">
+            <p>Are you sure you want to delete this comment? This action cannot be undone.</p>
+        </div>
+        <div class="custom-modal-footer">
+            <button class="modal-btn modal-btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+            <button class="modal-btn modal-btn-danger" onclick="confirmDeleteComment()">Delete</button>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Modal -->
+<div id="alert-modal" class="custom-modal" onclick="if(event.target === this) closeAlertModal()">
+    <div class="custom-modal-content">
+        <div class="custom-modal-header">
+            <h3 class="custom-modal-title">Notice</h3>
+            <button class="custom-modal-close" onclick="closeAlertModal()">&times;</button>
+        </div>
+        <div class="custom-modal-body">
+            <p id="alert-modal-message"></p>
+        </div>
+        <div class="custom-modal-footer">
+            <button class="modal-btn modal-btn-primary" onclick="closeAlertModal()">OK</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

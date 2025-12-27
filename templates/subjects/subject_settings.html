@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings - {{ subject.name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'home' %}">Rooms</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{% url 'room_detail' room.room_id %}">{{ room.name }}</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{% url 'subject_detail' room.room_id subject.id %}">{{ subject.name }}</a>
+    <span class="breadcrumb-sep">/</span>
+    <span>Settings</span>
+</div>
+
+<div class="form-container">
+    <div class="form-card card">
+        <div class="card-body">
+            <h1 class="form-title">Subject Settings</h1>
+            <p class="form-subtitle">Configure settings for "{{ subject.name }}"</p>
+
+            <form method="post" class="form">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="id_name" class="form-label">Subject Name</label>
+                    {{ form.name }}
+                </div>
+
+                <div class="form-group">
+                    <label for="id_description" class="form-label">Description</label>
+                    {{ form.description }}
+                </div>
+
+                <hr class="form-divider">
+                <h3 class="form-section-title">Permissions</h3>
+
+                <div class="form-group">
+                    <label class="form-label">Who can upload files</label>
+                    <div class="radio-group">
+                        {% for radio in form.upload_permission %}
+                        <label class="radio-option">
+                            {{ radio.tag }}
+                            <span class="radio-label">{{ radio.choice_label }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="form-group checkbox-group">
+                    {{ form.allow_comments }}
+                    <label for="id_allow_comments" class="checkbox-label">
+                        <strong>Allow comments</strong>
+                        <span class="checkbox-help">Allow members to comment on files in this subject.</span>
+                    </label>
+                </div>
+
+                <hr class="form-divider">
+                <h3 class="form-section-title">Status</h3>
+
+                <div class="form-group checkbox-group">
+                    {{ form.is_archived }}
+                    <label for="id_is_archived" class="checkbox-label">
+                        <strong>Archive this subject</strong>
+                        <span class="checkbox-help">Archived subjects are hidden from the main view.</span>
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{% url 'subject_detail' room.room_id subject.id %}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Settings</button>
+                </div>
+            </form>
+
+            <hr class="form-divider">
+            <div class="danger-zone">
+                <h3 class="danger-zone-title">Danger Zone</h3>
+                <p class="danger-zone-text">Deleting this subject will remove all files and comments. This action cannot
+                    be undone.</p>
+                <a href="{% url 'subject_delete' room.room_id subject.id %}" class="btn btn-danger">Delete Subject</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .radio-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .radio-option {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.875rem 1rem;
+        background: var(--bg-secondary, #f8f9fa);
+        border: 1px solid var(--border-color, #dee2e6);
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s;
+        color: var(--text-primary, #212529);
+    }
+
+    .radio-option:hover {
+        background: rgba(124, 58, 237, 0.08);
+        border-color: rgba(124, 58, 237, 0.3);
+    }
+
+    .radio-option:has(input:checked) {
+        background: rgba(124, 58, 237, 0.12);
+        border-color: rgba(124, 58, 237, 0.5);
+    }
+
+    .radio-option input[type="radio"] {
+        width: 18px;
+        height: 18px;
+        accent-color: #7c3aed;
+        cursor: pointer;
+    }
+
+    .radio-label {
+        font-weight: 500;
+        color: var(--text-primary, #212529);
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,548 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ room.name }} - StudentWebApp{% endblock %}
+
+{% block content %}
+<div class="room-header-section">
+    <div class="room-header-info">
+        <div class="room-icon large">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+        </div>
+        <div>
+            <h1 class="page-title">{{ room.name }}</h1>
+            <p class="room-id-display">Room ID: <code>{{ room.room_id }}</code></p>
+        </div>
+    </div>
+    <div class="room-header-actions">
+        {% if membership.role == 'admin' %}
+        <a href="{% url 'room_settings' room.room_id %}" class="btn btn-secondary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path
+                    d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                <circle cx="12" cy="12" r="3" />
+            </svg>
+            Settings
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if room.description %}
+<p class="room-description">{{ room.description }}</p>
+{% endif %}
+
+<div class="room-content">
+    <!-- Subjects Section -->
+    <div class="room-main">
+        <div class="section-header">
+            <h2 class="section-title">Subjects</h2>
+            {% if membership.role == 'admin' or membership.role == 'moderator' %}
+            <a href="{% url 'subject_create' room.room_id %}" class="btn btn-primary btn-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                Add Subject
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Subject Search -->
+        <form method="get" class="search-bar" style="margin-bottom: 1rem;">
+            <div class="search-input-wrapper">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.35-4.35" />
+                </svg>
+                <input type="text" class="search-input" name="q" placeholder="Search subjects..."
+                    value="{{ subject_search }}">
+            </div>
+            <button type="submit" class="btn btn-secondary">Search</button>
+        </form>
+
+        {% if subjects %}
+        <div class="subjects-list">
+            {% for subject in subjects %}
+            <a href="{% url 'subject_detail' room.room_id subject.id %}" class="subject-item">
+                <div class="subject-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                    </svg>
+                </div>
+                <div class="subject-info">
+                    <div class="subject-name-row">
+                        <h3 class="subject-name">{{ subject.name }}</h3>
+                        {% if subject.upload_permission == 'mod' %}
+                        <span class="subject-permission-badge mod">Admin+Mod</span>
+                        {% elif subject.upload_permission == 'admin' %}
+                        <span class="subject-permission-badge admin">Admin only</span>
+                        {% endif %}
+                    </div>
+                    {% if subject.description %}
+                    <p class="subject-description">{{ subject.description|truncatewords:15 }}</p>
+                    {% endif %}
+                </div>
+                <div class="subject-meta">
+                    <span>{{ subject.file_count }} files</span>
+                </div>
+                <svg class="subject-arrow" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6" />
+                </svg>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="subjects-list">
+            <div class="empty-state" style="padding: 2rem;">
+                <svg class="empty-state-icon" style="width: 48px; height: 48px;" xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                </svg>
+                <h3 class="empty-state-title">No subjects yet</h3>
+                <p class="empty-state-text">Add subjects to organize your room content.</p>
+                {% if membership.role == 'admin' or membership.role == 'moderator' %}
+                <a href="{% url 'subject_create' room.room_id %}" class="btn btn-primary">Add First Subject</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Members Sidebar -->
+    <div class="room-sidebar">
+        <div class="sidebar-card card">
+            <div class="card-body">
+                <h3 class="sidebar-title">Members ({{ members.count }})</h3>
+                <ul class="members-list">
+                    {% for m in members %}
+                    <li class="member-item">
+                        <div class="member-avatar">
+                            {{ m.user.username|slice:":1"|upper }}
+                        </div>
+                        <div class="member-info">
+                            <span class="member-name">{{ m.user.username }}</span>
+                            <span class="member-role">{{ m.get_role_display }}</span>
+                        </div>
+                        {% if membership.role == 'admin' and m.user != request.user and m.user != room.created_by %}
+                        <div class="member-dropdown dropdown">
+                            <button class="dropdown-toggle member-menu-btn" onclick="toggleMemberDropdown(this, event)">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="1"></circle>
+                                    <circle cx="12" cy="5" r="1"></circle>
+                                    <circle cx="12" cy="19" r="1"></circle>
+                                </svg>
+                            </button>
+                            <div class="dropdown-menu member-dropdown-menu">
+                                {% if m.role != 'admin' %}
+                                <form method="post" action="{% url 'room_manage_member' room.room_id m.user.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="promote_admin">
+                                    <button type="submit" class="dropdown-item">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                                            <path d="M2 17l10 5 10-5" />
+                                            <path d="M2 12l10 5 10-5" />
+                                        </svg>
+                                        Promote to Admin
+                                    </button>
+                                </form>
+                                {% endif %}
+                                <button type="button" class="dropdown-item"
+                                    onclick="openModModal('{{ m.user.id }}', '{{ m.user.username }}')">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                                    </svg>
+                                    Make Moderator
+                                </button>
+                                {% if m.role != 'member' %}
+                                <form method="post" action="{% url 'room_manage_member' room.room_id m.user.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="demote">
+                                    <button type="submit" class="dropdown-item">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="m3 16 4 4 4-4" />
+                                            <path d="M7 20V4" />
+                                        </svg>
+                                        Demote to Member
+                                    </button>
+                                </form>
+                                {% endif %}
+                                <div class="dropdown-divider"></div>
+                                <form method="post" action="{% url 'room_kick_member' room.room_id m.user.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item dropdown-item-danger"
+                                        onclick="return confirm('Are you sure you want to remove {{ m.user.username }} from this room?')">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                            <circle cx="9" cy="7" r="4" />
+                                            <line x1="18" x2="22" y1="8" y2="12" />
+                                            <line x1="22" x2="18" y1="8" y2="12" />
+                                        </svg>
+                                        Kick from Room
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .subject-name-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .subject-permission-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.125rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.65rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+    }
+
+    .subject-permission-badge.mod {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.1));
+        color: #60a5fa;
+        border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .subject-permission-badge.admin {
+        background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.1));
+        color: #f87171;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .member-item {
+        position: relative;
+    }
+
+    .member-menu-btn {
+        background: none;
+        border: none;
+        padding: 0.25rem;
+        color: var(--text-secondary, #888);
+        cursor: pointer;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+
+    .member-menu-btn:hover {
+        background: var(--bg-hover, #2a2a3a);
+        color: var(--text-primary, #fff);
+    }
+
+    .member-dropdown {
+        position: relative;
+    }
+
+    .member-dropdown-menu {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: 100%;
+        min-width: 180px;
+        background: var(--bg-card, #1e1e2e);
+        border: 1px solid var(--border-color, #333);
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        z-index: 100;
+        padding: 0.5rem 0;
+    }
+
+    .member-dropdown.open .member-dropdown-menu {
+        display: block;
+    }
+
+    .member-dropdown-menu form {
+        margin: 0;
+    }
+
+    .member-dropdown-menu .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.5rem 1rem;
+        background: none;
+        border: none;
+        text-align: left;
+        color: var(--text-primary, #fff);
+        cursor: pointer;
+        font-size: 0.875rem;
+        transition: background 0.2s;
+    }
+
+    .member-dropdown-menu .dropdown-item:hover {
+        background: var(--bg-hover, #2a2a3a);
+    }
+
+    .member-dropdown-menu .dropdown-item-danger {
+        color: #ef4444;
+    }
+
+    .member-dropdown-menu .dropdown-item-danger:hover {
+        background: rgba(239, 68, 68, 0.1);
+    }
+
+    .dropdown-divider {
+        height: 1px;
+        background: var(--border-color, #333);
+        margin: 0.5rem 0;
+    }
+</style>
+
+<script>
+    function toggleMemberDropdown(btn, event) {
+        event.stopPropagation();
+        const dropdown = btn.closest('.member-dropdown');
+        const isOpen = dropdown.classList.contains('open');
+
+        // Close all dropdowns
+        document.querySelectorAll('.member-dropdown.open').forEach(d => d.classList.remove('open'));
+
+        if (!isOpen) {
+            dropdown.classList.add('open');
+        }
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.member-dropdown') && !e.target.closest('.mod-modal')) {
+            document.querySelectorAll('.member-dropdown.open').forEach(d => d.classList.remove('open'));
+        }
+    });
+
+    // Moderator Modal
+    function openModModal(userId, username) {
+        document.querySelectorAll('.member-dropdown.open').forEach(d => d.classList.remove('open'));
+        const modal = document.getElementById('mod-modal');
+        document.getElementById('mod-modal-username').textContent = username;
+        document.getElementById('mod-user-id').value = userId;
+        // Uncheck all checkboxes first
+        document.querySelectorAll('#mod-modal input[type="checkbox"]').forEach(cb => cb.checked = false);
+
+        // Fetch user's current moderated subjects and pre-check them
+        const roomId = '{{ room.room_id }}';
+        fetch(`/room/${roomId}/member/${userId}/moderated-subjects/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.subject_ids) {
+                    data.subject_ids.forEach(subjectId => {
+                        const checkbox = document.querySelector(`#mod-modal input[value="${subjectId}"]`);
+                        if (checkbox) checkbox.checked = true;
+                    });
+                }
+            })
+            .catch(() => {
+                // Ignore errors, just show modal with unchecked boxes
+            });
+
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModModal() {
+        document.getElementById('mod-modal').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeModModal();
+    });
+</script>
+
+<!-- Moderator Subject Selection Modal -->
+<div id="mod-modal" class="mod-modal" onclick="if(event.target === this) closeModModal()">
+    <div class="mod-modal-content">
+        <div class="mod-modal-header">
+            <h3>Assign Moderator</h3>
+            <button class="mod-modal-close" onclick="closeModModal()">&times;</button>
+        </div>
+        <p class="mod-modal-subtitle">Select subjects for <strong id="mod-modal-username"></strong> to moderate:</p>
+        <form method="post" id="mod-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="assign_mod">
+            <input type="hidden" name="user_id" id="mod-user-id" value="">
+            <div class="mod-subjects-list">
+                {% for subject in subjects %}
+                <label class="mod-subject-item">
+                    <input type="checkbox" name="subjects" value="{{ subject.id }}">
+                    <span>{{ subject.name }}</span>
+                </label>
+                {% empty %}
+                <p class="text-muted">No subjects available.</p>
+                {% endfor %}
+            </div>
+            <div class="mod-modal-footer">
+                <button type="button" class="btn btn-ghost" onclick="closeModModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Assign Moderator</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .mod-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(4px);
+    }
+
+    .mod-modal.active {
+        display: flex;
+    }
+
+    .mod-modal-content {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        border: 1px solid rgba(124, 58, 237, 0.3);
+        border-radius: 16px;
+        max-width: 420px;
+        width: 90%;
+        padding: 1.5rem;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(124, 58, 237, 0.1);
+    }
+
+    .mod-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .mod-modal-header h3 {
+        margin: 0;
+        color: #fff;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .mod-modal-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        color: #888;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+
+    .mod-modal-close:hover {
+        color: #fff;
+    }
+
+    .mod-modal-subtitle {
+        color: #a0a0a0;
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
+    }
+
+    .mod-modal-subtitle strong {
+        color: #7c3aed;
+    }
+
+    .mod-subjects-list {
+        max-height: 280px;
+        overflow-y: auto;
+        margin-bottom: 1.25rem;
+        padding-right: 0.25rem;
+    }
+
+    .mod-subjects-list::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .mod-subjects-list::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 3px;
+    }
+
+    .mod-subjects-list::-webkit-scrollbar-thumb {
+        background: rgba(124, 58, 237, 0.5);
+        border-radius: 3px;
+    }
+
+    .mod-subject-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.875rem 1rem;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        color: #e0e0e0;
+    }
+
+    .mod-subject-item:hover {
+        background: rgba(124, 58, 237, 0.1);
+        border-color: rgba(124, 58, 237, 0.3);
+    }
+
+    .mod-subject-item:has(input:checked) {
+        background: rgba(124, 58, 237, 0.15);
+        border-color: rgba(124, 58, 237, 0.5);
+    }
+
+    .mod-subject-item input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: #7c3aed;
+        cursor: pointer;
+    }
+
+    .mod-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+</style>
+
+<script>
+    // Set form action dynamically when submitting
+    document.getElementById('mod-form').addEventListener('submit', function (e) {
+        const userId = document.getElementById('mod-user-id').value;
+        const roomId = '{{ room.room_id }}';
+        this.action = '/room/' + roomId + '/member/' + userId + '/manage/';
+    });
+</script>
+{% endblock %}

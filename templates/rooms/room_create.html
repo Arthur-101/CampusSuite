@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Room - StudentWebApp{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Create a New Room</h1>
+        <p class="page-subtitle">Set up a collaborative space for learning and sharing</p>
+    </div>
+</div>
+
+<div class="form-container">
+    <form method="post" class="form">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="id_name" class="form-label">Room Name</label>
+            {{ form.name }}
+            {% if form.name.errors %}
+            <p class="form-error">{{ form.name.errors.0 }}</p>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="id_description" class="form-label">Description</label>
+            {{ form.description }}
+            {% if form.description.errors %}
+            <p class="form-error">{{ form.description.errors.0 }}</p>
+            {% endif %}
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_password" class="form-label">Room Password</label>
+                {{ form.password }}
+                <p class="form-hint">{{ form.password.help_text }}</p>
+                {% if form.password.errors %}
+                <p class="form-error">{{ form.password.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="id_password_confirm" class="form-label">Confirm Password</label>
+                {{ form.password_confirm }}
+                {% if form.password_confirm.errors %}
+                <p class="form-error">{{ form.password_confirm.errors.0 }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-checkbox-label">
+                {{ form.requires_school_registration }}
+                <span>{{ form.requires_school_registration.label }}</span>
+            </label>
+        </div>
+
+        {% if form.non_field_errors %}
+        <div class="form-errors">
+            {% for error in form.non_field_errors %}
+            <p class="form-error">{{ error }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-actions">
+            <a href="{% url 'home' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Create Room</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,388 @@
+{% extends 'base.html' %}
+{% load subject_extras embed_utils %}
+
+{% block title %}{{ subject.name }} - {{ room.name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'home' %}">Rooms</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{% url 'room_detail' room.room_id %}">{{ room.name }}</a>
+    <span class="breadcrumb-sep">/</span>
+    <span>{{ subject.name }}</span>
+</div>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ subject.name }}</h1>
+        {% if subject.description %}
+        <p class="page-subtitle">{{ subject.description }}</p>
+        {% endif %}
+        {% if subject.admin_only_upload %}
+        <span class="badge badge-warning">Admin-only uploads</span>
+        {% endif %}
+    </div>
+    <div class="flex gap-2">
+        {% if role in 'admin,moderator' %}
+        <a href="{% url 'subject_settings' room.room_id subject.id %}" class="btn btn-secondary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path
+                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                </path>
+            </svg>
+            Settings
+        </a>
+        {% endif %}
+        {% if can_upload %}
+        <a href="{% url 'file_upload' room.room_id subject.id %}" class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Create
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Search -->
+<form method="get" class="search-bar" style="margin-bottom: 1.5rem;">
+    <div class="search-input-wrapper">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+        </svg>
+        <input type="text" class="search-input" name="q" placeholder="Search files..." value="{{ search }}">
+    </div>
+    <button type="submit" class="btn btn-secondary">Search</button>
+</form>
+
+{% if files %}
+<!-- Chat-style Files List (oldest first) -->
+<div class="file-chat-container card">
+    {% for file in files %}
+    <div class="file-chat-item {% if file.is_hidden %}is-hidden{% endif %}">
+        <div class="file-chat-avatar">{{ file.uploaded_by.username|slice:":1"|upper }}</div>
+        <div class="file-chat-content">
+            <div class="file-chat-header">
+                <div>
+                    <span class="file-chat-author">{{ file.uploaded_by.username }}</span>
+                    {% with uploader_role=file.uploaded_by|get_user_role:room %}
+                    {% if uploader_role == 'admin' %}
+                    <span class="badge badge-admin">ADMIN</span>
+                    {% elif uploader_role == 'moderator' %}
+                    <span class="badge badge-mod">MOD</span>
+                    {% endif %}
+                    {% endwith %}
+                    <span class="file-chat-time">{{ file.uploaded_at|timesince }} ago</span>
+                </div>
+                <div class="file-chat-actions">
+                    {% if file.is_hidden %}
+                    <span class="badge badge-secondary" style="margin-right: 0.5rem;">Hidden</span>
+                    {% endif %}
+                    <div class="dropdown" data-dropdown>
+                        <button class="dropdown-toggle" type="button" onclick="toggleDropdown(this)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="5" r="1"></circle>
+                                <circle cx="12" cy="12" r="1"></circle>
+                                <circle cx="12" cy="19" r="1"></circle>
+                            </svg>
+                        </button>
+                        <div class="dropdown-menu">
+                            <a href="{% url 'file_detail' room.room_id subject.id file.id %}" class="dropdown-item">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                View
+                            </a>
+                            {% if file.uploaded_by == user or role in 'admin,moderator' %}
+                            <a href="{% url 'file_edit' room.room_id subject.id file.id %}" class="dropdown-item">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                </svg>
+                                Edit
+                            </a>
+                            {% endif %}
+                            {% if role in 'admin,moderator' %}
+                            <div class="dropdown-divider"></div>
+                            <form method="post" action="{% url 'file_toggle_hide' room.room_id subject.id file.id %}"
+                                style="display: contents;">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item">
+                                    {% if file.is_hidden %}
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                    Show
+                                    {% else %}
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2">
+                                        <path
+                                            d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                                        </path>
+                                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                                    </svg>
+                                    Hide
+                                    {% endif %}
+                                </button>
+                            </form>
+                            {% endif %}
+                            {% if file.uploaded_by == user or role in 'admin,moderator' %}
+                            <div class="dropdown-divider"></div>
+                            <a href="{% url 'file_delete' room.room_id subject.id file.id %}"
+                                class="dropdown-item danger">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <path
+                                        d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+                                    </path>
+                                </svg>
+                                Delete
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <a href="{% url 'file_detail' room.room_id subject.id file.id %}" class="file-chat-link">
+                <div class="file-chat-title">{{ file.title }}</div>
+                {% if file.description %}
+                <div class="file-chat-description-wrapper">
+                    <div class="file-chat-description">{{ file.description|truncatewords_html:40|safe }}</div>
+                </div>
+                {% endif %}
+                {% if file.attachments.exists %}
+                <div class="file-chat-preview-row">
+                    {% for attachment in file.attachments.all|slice:":3" %}
+                    {% if attachment.file_type == 'image' %}
+                    <div class="file-preview-thumb">
+                        <img src="{{ attachment.file.url }}" alt="{{ file.title }}">
+                    </div>
+                    {% elif attachment.file_type == 'video' %}
+                    <div class="file-preview-thumb video-thumb">
+                        <video>
+                            <source src="{{ attachment.file.url }}">
+                        </video>
+                        <div class="play-icon">▶</div>
+                    </div>
+                    {% else %}
+                    <div class="file-preview-thumb doc-thumb">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.5">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                        </svg>
+                        <span>.{{ attachment.file_extension|upper }}</span>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    {% if file.attachment_count > 3 %}
+                    <div class="file-preview-more">+{{ file.attachment_count|add:"-3" }}</div>
+                    {% endif %}
+                </div>
+                {% elif file.file and file.file_type == 'image' %}
+                <div class="file-chat-preview-row">
+                    <div class="file-preview-thumb">
+                        <img src="{{ file.file.url }}" alt="{{ file.title }}">
+                    </div>
+                </div>
+                {% elif file.file and file.file_type == 'video' %}
+                <div class="file-chat-preview-row">
+                    <div class="file-preview-thumb video-thumb">
+                        <video>
+                            <source src="{{ file.file.url }}">
+                        </video>
+                        <div class="play-icon">▶</div>
+                    </div>
+                </div>
+                {% endif %}
+            </a>
+            <div class="file-chat-meta">
+                <span class="file-chat-badge {{ file.primary_file_type }}">{{ file.get_file_type_display }}</span>
+                {% if file.attachment_count > 0 %}
+                <span>{{ file.attachment_count }} file{% if file.attachment_count > 1 %}s{% endif %}</span>
+                <span>{{ file.total_size_display }}</span>
+                {% elif file.file %}
+                <span>{{ file.file_size_display }}</span>
+                {% endif %}
+                <span>{{ file.comment_count }} comments</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+    /* Quote styling for descriptions */
+    .file-chat-description blockquote {
+        border-left: 3px solid #6366f1;
+        padding-left: 0.75rem;
+        margin: 0.4rem 0;
+        color: #64748b;
+        font-style: italic;
+        background: #f8fafc;
+        padding: 0.4rem 0.75rem;
+        border-radius: 0 4px 4px 0;
+    }
+
+    /* Description styling */
+    .file-chat-description-wrapper {
+        position: relative;
+    }
+
+    .file-chat-description {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        line-height: 1.5;
+        font-size: 0.85rem;
+        color: #555;
+    }
+
+    .file-chat-description a {
+        color: #6366f1;
+        text-decoration: underline;
+    }
+
+    .file-chat-description a:hover {
+        color: #4f46e5;
+    }
+
+    /* Side-by-side file preview row */
+    .file-chat-preview-row {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        flex-wrap: nowrap;
+        overflow: hidden;
+    }
+
+    .file-preview-thumb {
+        flex: 0 0 auto;
+        width: 120px;
+        height: 80px;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #f0f0f0;
+        position: relative;
+    }
+
+    .file-preview-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .file-preview-thumb video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .file-preview-thumb.video-thumb .play-icon {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.6);
+        color: white;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+    }
+
+    .file-preview-thumb.doc-thumb {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #e8e8e8;
+        color: #666;
+    }
+
+    .file-preview-thumb.doc-thumb span {
+        font-size: 0.65rem;
+        font-weight: 600;
+        margin-top: 0.25rem;
+    }
+
+    .file-preview-more {
+        flex: 0 0 auto;
+        width: 60px;
+        height: 80px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 1rem;
+    }
+</style>
+{% else %}
+<div class="empty-state">
+    <svg class="empty-state-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="1.5">
+        <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+        <polyline points="13 2 13 9 20 9" />
+    </svg>
+    <h3 class="empty-state-title">No content yet</h3>
+    <p class="empty-state-text">
+        {% if can_upload %}
+        Create posts with files, images, and videos to share with the room.
+        {% else %}
+        Only admins can create content in this subject.
+        {% endif %}
+    </p>
+    {% if can_upload %}
+    <a href="{% url 'file_upload' room.room_id subject.id %}" class="btn btn-primary btn-lg">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Create First Post
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+
+<script>
+    function toggleDropdown(btn) {
+        const dropdown = btn.closest('.dropdown');
+        const isOpen = dropdown.classList.contains('open');
+
+        // Close all dropdowns
+        document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+
+        // Toggle this one
+        if (!isOpen) {
+            dropdown.classList.add('open');
+        }
+    }
+
+    // Close dropdowns when clicking outside
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.dropdown')) {
+            document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+        }
+    });
+</script>
+{% endblock %}

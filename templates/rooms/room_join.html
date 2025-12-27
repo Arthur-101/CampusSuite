@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Join {{ room.name }} - StudentWebApp{% endblock %}
+
+{% block content %}
+<div class="join-container">
+    <div class="join-card card">
+        <div class="card-body">
+            <div class="join-header">
+                <div class="room-icon large">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                </div>
+                <h1 class="join-title">{{ room.name }}</h1>
+                <p class="join-id">Room ID: <strong>{{ room.room_id }}</strong></p>
+                {% if room.description %}
+                <p class="join-description">{{ room.description }}</p>
+                {% endif %}
+            </div>
+
+            {% if room.requires_school_registration %}
+            <div class="join-notice warning">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                    <path d="M12 9v4" />
+                    <path d="M12 17h.01" />
+                </svg>
+                <span>This room requires school registration</span>
+            </div>
+            {% endif %}
+
+            {% if user.is_authenticated %}
+            <form method="post" class="join-form">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="id_password" class="form-label">Enter Room Password</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}
+                    <p class="form-error">{{ form.password.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                        <polyline points="10 17 15 12 10 7" />
+                        <line x1="15" x2="3" y1="12" y2="12" />
+                    </svg>
+                    Join Room
+                </button>
+            </form>
+            {% else %}
+            <div class="join-login-prompt">
+                <p>You need to be logged in to join this room.</p>
+                <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary btn-lg" style="width: 100%;">
+                    Login to Join
+                </a>
+                <p class="mt-4">Don't have an account? <a href="{% url 'register' %}">Sign up</a></p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

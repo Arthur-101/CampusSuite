@@ -1,0 +1,46 @@
+A web app made using django - 
+> anyone can create a room where many people can join that room using the room id and password. 
+> that room id with name will be added on the "Rooms" home screen in list with all the other rooms. 
+> When user opens a room, there will be multiple options for subjects.
+> Each subject will contain  All the uploaded files, videos, pics, with there descriptions (users can click on these files to open them and comment and reply too.) 
+> There can also be a community where multiple rooms can be created inside (mainly can be used by schools, institutes, college, uni, etc.)
+
+
+How this will work : 
+  > Schools will register themselves and get a unique id.
+  > Register students with their admission numbers, class sections, roll numbers and names.
+  > Attendance system of the registered students.
+  > Schools can create community and rooms inside that community and make a unique id and password to each room.
+  > Only the registered students can join the rooms.
+
+Including the attendance system like this : 
+  > everything in the first plan but there will also be an option to create a community and rooms without registering schools, etc.
+  > This way, anyone can create and join rooms by opting out of the attendance system.
+
+
+- Tools choices : 
+### Backend & Database
+
+- Django 4.2+
+- PostgreSQL via Neon
+- Django REST Framework (API endpoints)
+- Celery + Redis for background tasks (file processing, notifications, etc.)
+
+### Frontend
+
+- HTML / CSS / JavaScript
+- Fetch API or Axios for backend calls
+- Optional: Vue.js or HTMX for richer interactivity
+
+### Media & Storage
+
+- Cloudflare R2 for file / video / image storage
+- `boto3` (S3‑compatible Python SDK)
+- `django-storages` for seamless Django integration
+
+### Deployment
+
+- Render or Railway for app hosting
+- Neon for PostgreSQL
+- Cloudflare R2 for media
+- Cloudflare Registrar for domain + DNS

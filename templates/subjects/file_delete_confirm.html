@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete {{ file.title }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'home' %}">Rooms</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{% url 'room_detail' room.room_id %}">{{ room.name }}</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{% url 'subject_detail' room.room_id subject.id %}">{{ subject.name }}</a>
+    <span class="breadcrumb-sep">/</span>
+    <span>Delete File</span>
+</div>
+
+<div class="form-container">
+    <div class="form-card card">
+        <div class="card-body">
+            <div class="confirm-delete">
+                <svg class="confirm-delete-icon" xmlns="http://www.w3.org/2000/svg" width="64" height="64"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                </svg>
+                <h1 class="confirm-delete-title">Delete "{{ file.title }}"?</h1>
+                <p class="confirm-delete-text">
+                    This will permanently delete this file and all its comments ({{ file.comment_count }} comments).
+                    <strong>This action cannot be undone.</strong>
+                </p>
+
+                <form method="post" class="confirm-delete-actions">
+                    {% csrf_token %}
+                    <a href="{% url 'file_detail' room.room_id subject.id file.id %}"
+                        class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-danger">Delete Permanently</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
