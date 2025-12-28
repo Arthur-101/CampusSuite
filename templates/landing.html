@@ -1,0 +1,704 @@
+{% extends 'base.html' %}
+
+{% block title %}CampusSuite - Collaborative Learning Platform{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="landing-hero">
+    <div class="hero-content">
+        <div class="hero-badge">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            Built for Modern Education
+        </div>
+        <h1 class="hero-title">
+            Transform How Your
+            <span class="text-gradient">School Collaborates</span>
+        </h1>
+        <p class="hero-subtitle">
+            A powerful platform for schools and learning communities. Create rooms, share files, track attendance, and
+            bring your classroom online.
+        </p>
+        <div class="hero-actions">
+            <a href="{% url 'register' %}" class="btn btn-primary btn-xl">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <line x1="19" x2="19" y1="8" y2="14" />
+                    <line x1="22" x2="16" y1="11" y2="11" />
+                </svg>
+                Get Started Free
+            </a>
+            <a href="{% url 'login' %}" class="btn btn-secondary btn-xl">
+                Sign In
+            </a>
+        </div>
+        <div class="hero-stats">
+            <div class="stat-item">
+                <span class="stat-number">100%</span>
+                <span class="stat-label">Free to Start</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-number">∞</span>
+                <span class="stat-label">Rooms & Files</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-number">🔒</span>
+                <span class="stat-label">Secure Access</span>
+            </div>
+        </div>
+    </div>
+    <div class="hero-visual">
+        <div class="hero-card hero-card-1">
+            <div class="mini-card-header">
+                <div class="mini-avatar">🎓</div>
+                <span>Class 10A - Mathematics</span>
+            </div>
+            <div class="mini-card-body">
+                <div class="mini-file">📄 Week 1 - Algebra Notes</div>
+                <div class="mini-file">🎥 Video Lecture 1</div>
+                <div class="mini-file">📝 Assignment 1</div>
+            </div>
+        </div>
+        <div class="hero-card hero-card-2">
+            <div class="mini-card-header">
+                <div class="mini-avatar">📚</div>
+                <span>Study Group</span>
+            </div>
+            <div class="mini-card-body">
+                <div class="mini-member">👤 5 members online</div>
+            </div>
+        </div>
+        <div class="hero-card hero-card-3">
+            <div class="attendance-preview">
+                <div class="att-header">Today's Attendance</div>
+                <div class="att-row"><span>John</span><span class="att-p">P</span></div>
+                <div class="att-row"><span>Sarah</span><span class="att-p">P</span></div>
+                <div class="att-row"><span>Mike</span><span class="att-a">A</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="landing-features">
+    <div class="section-header">
+        <h2 class="section-title">Everything You Need</h2>
+        <p class="section-subtitle">Powerful features designed for schools, teachers, and students</p>
+    </div>
+
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon feature-icon-blue">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+            </div>
+            <h3 class="feature-title">Collaborative Rooms</h3>
+            <p class="feature-text">Create rooms for classes, subjects, or study groups. Invite members with secure
+                passwords.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon feature-icon-purple">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+            </div>
+            <h3 class="feature-title">File Sharing</h3>
+            <p class="feature-text">Upload documents, images, videos, and more. Organize by subjects with rich
+                descriptions.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon feature-icon-green">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                    <path d="M9 16l2 2 4-4" />
+                </svg>
+            </div>
+            <h3 class="feature-title">Attendance Tracking</h3>
+            <p class="feature-text">Mark attendance with P/A/L. Generate reports and export to Excel, CSV, or PDF.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon feature-icon-orange">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+            </div>
+            <h3 class="feature-title">Comments & Discussions</h3>
+            <p class="feature-text">Engage with threaded comments, reactions, and pinned announcements on every file.
+            </p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon feature-icon-pink">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+            </div>
+            <h3 class="feature-title">Role-Based Access</h3>
+            <p class="feature-text">Admins, moderators, and members with fine-grained permissions per room and subject.
+            </p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon feature-icon-teal">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    <polyline points="9 22 9 12 15 12 15 22" />
+                </svg>
+            </div>
+            <h3 class="feature-title">School Dashboard</h3>
+            <p class="feature-text">Manage students, bulk import, timetables, and get insights on your entire
+                institution.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Two Paths Section -->
+<section class="landing-paths">
+    <div class="section-header">
+        <h2 class="section-title">Choose Your Path</h2>
+        <p class="section-subtitle">Whether you're a school or a casual learner, we've got you covered</p>
+    </div>
+
+    <div class="paths-container">
+        <div class="path-card path-school">
+            <div class="path-icon">🏫</div>
+            <h3 class="path-title">For Schools & Institutions</h3>
+            <ul class="path-features">
+                <li><span class="check">✓</span> Student registration system</li>
+                <li><span class="check">✓</span> Attendance tracking</li>
+                <li><span class="check">✓</span> Timetable management</li>
+                <li><span class="check">✓</span> Bulk student import (CSV)</li>
+                <li><span class="check">✓</span> Admin dashboard & reports</li>
+            </ul>
+            <a href="{% url 'register' %}" class="btn btn-primary" style="width: 100%;">Register Your School</a>
+        </div>
+
+        <div class="path-card path-open">
+            <div class="path-icon">💬</div>
+            <h3 class="path-title">For Everyone</h3>
+            <ul class="path-features">
+                <li><span class="check">✓</span> Quick room creation</li>
+                <li><span class="check">✓</span> Share with room ID + password</li>
+                <li><span class="check">✓</span> Unlimited file uploads</li>
+                <li><span class="check">✓</span> Comments & discussions</li>
+                <li><span class="check">✓</span> No credit card required</li>
+            </ul>
+            <a href="{% url 'register' %}" class="btn btn-secondary" style="width: 100%;">Create Free Account</a>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="landing-cta">
+    <div class="cta-content">
+        <h2 class="cta-title">Ready to Get Started?</h2>
+        <p class="cta-subtitle">Join thousands of educators and learners on CampusSuite</p>
+        <div class="cta-actions">
+            <a href="{% url 'register' %}" class="btn btn-white btn-xl">
+                Create Free Account
+            </a>
+            <a href="{% url 'login' %}" class="btn btn-ghost-white btn-xl">
+                Sign In
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ============================================
+   Landing Page Styles
+   ============================================ */
+
+    /* Hero Section */
+    .landing-hero {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4rem;
+        align-items: center;
+        padding: 4rem 0 6rem;
+        min-height: calc(100vh - 200px);
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: var(--primary-50);
+        color: var(--primary-700);
+        border-radius: 9999px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-bottom: 1.5rem;
+    }
+
+    .hero-title {
+        font-size: 3.5rem;
+        font-weight: 800;
+        line-height: 1.1;
+        color: var(--gray-900);
+        margin-bottom: 1.5rem;
+    }
+
+    .text-gradient {
+        background: linear-gradient(135deg, var(--primary-600) 0%, #8b5cf6 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .hero-subtitle {
+        font-size: 1.25rem;
+        color: var(--gray-600);
+        line-height: 1.7;
+        margin-bottom: 2rem;
+        max-width: 540px;
+    }
+
+    .hero-actions {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 3rem;
+    }
+
+    .btn-xl {
+        padding: 1rem 2rem;
+        font-size: 1.0625rem;
+    }
+
+    .hero-stats {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+    }
+
+    .stat-item {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .stat-number {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--gray-900);
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: var(--gray-500);
+    }
+
+    .stat-divider {
+        width: 1px;
+        height: 40px;
+        background: var(--gray-200);
+    }
+
+    /* Hero Visual */
+    .hero-visual {
+        position: relative;
+        height: 400px;
+    }
+
+    .hero-card {
+        position: absolute;
+        background: white;
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        padding: 1rem;
+        animation: float 6s ease-in-out infinite;
+    }
+
+    .hero-card-1 {
+        top: 0;
+        left: 10%;
+        width: 280px;
+        animation-delay: 0s;
+    }
+
+    .hero-card-2 {
+        top: 50%;
+        right: 5%;
+        width: 200px;
+        animation-delay: -2s;
+    }
+
+    .hero-card-3 {
+        bottom: 0;
+        left: 20%;
+        width: 220px;
+        animation-delay: -4s;
+    }
+
+    @keyframes float {
+
+        0%,
+        100% {
+            transform: translateY(0px);
+        }
+
+        50% {
+            transform: translateY(-15px);
+        }
+    }
+
+    .mini-card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+        font-size: 0.875rem;
+        margin-bottom: 0.75rem;
+        color: var(--gray-800);
+    }
+
+    .mini-avatar {
+        font-size: 1.25rem;
+    }
+
+    .mini-card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.375rem;
+    }
+
+    .mini-file {
+        font-size: 0.75rem;
+        color: var(--gray-600);
+        padding: 0.375rem 0.5rem;
+        background: var(--gray-50);
+        border-radius: var(--radius-sm);
+    }
+
+    .mini-member {
+        font-size: 0.75rem;
+        color: var(--success);
+    }
+
+    .attendance-preview {
+        font-size: 0.75rem;
+    }
+
+    .att-header {
+        font-weight: 600;
+        color: var(--gray-800);
+        margin-bottom: 0.5rem;
+    }
+
+    .att-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.25rem 0;
+        color: var(--gray-600);
+    }
+
+    .att-p {
+        color: var(--success);
+        font-weight: 600;
+    }
+
+    .att-a {
+        color: var(--error);
+        font-weight: 600;
+    }
+
+    /* Features Section */
+    .landing-features {
+        padding: 6rem 0;
+        background: white;
+        margin: 0 -1.5rem;
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+
+    .section-header {
+        text-align: center;
+        margin-bottom: 4rem;
+    }
+
+    .section-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 1rem;
+    }
+
+    .section-subtitle {
+        font-size: 1.125rem;
+        color: var(--gray-500);
+    }
+
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .feature-card {
+        padding: 2rem;
+        border-radius: var(--radius-lg);
+        background: var(--gray-50);
+        transition: all var(--transition);
+    }
+
+    .feature-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .feature-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: var(--radius-lg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .feature-icon-blue {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+
+    .feature-icon-purple {
+        background: #ede9fe;
+        color: #7c3aed;
+    }
+
+    .feature-icon-green {
+        background: #d1fae5;
+        color: #059669;
+    }
+
+    .feature-icon-orange {
+        background: #ffedd5;
+        color: #ea580c;
+    }
+
+    .feature-icon-pink {
+        background: #fce7f3;
+        color: #db2777;
+    }
+
+    .feature-icon-teal {
+        background: #ccfbf1;
+        color: #0d9488;
+    }
+
+    .feature-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--gray-900);
+        margin-bottom: 0.75rem;
+    }
+
+    .feature-text {
+        color: var(--gray-600);
+        line-height: 1.6;
+    }
+
+    /* Paths Section */
+    .landing-paths {
+        padding: 6rem 0;
+    }
+
+    .paths-container {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2rem;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .path-card {
+        padding: 2.5rem;
+        border-radius: var(--radius-xl);
+        background: white;
+        border: 2px solid var(--gray-200);
+        transition: all var(--transition);
+    }
+
+    .path-card:hover {
+        border-color: var(--primary-300);
+        box-shadow: var(--shadow-lg);
+    }
+
+    .path-school {
+        border-color: var(--primary-200);
+        background: linear-gradient(to bottom, var(--primary-50), white);
+    }
+
+    .path-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+
+    .path-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 1.5rem;
+    }
+
+    .path-features {
+        list-style: none;
+        margin-bottom: 2rem;
+    }
+
+    .path-features li {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0;
+        color: var(--gray-700);
+    }
+
+    .path-features .check {
+        color: var(--success);
+        font-weight: 600;
+    }
+
+    /* CTA Section */
+    .landing-cta {
+        background: linear-gradient(135deg, var(--primary-600) 0%, #7c3aed 100%);
+        margin: 0 -1.5rem -2rem;
+        padding: 5rem 1.5rem;
+        text-align: center;
+    }
+
+    .cta-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: white;
+        margin-bottom: 1rem;
+    }
+
+    .cta-subtitle {
+        font-size: 1.25rem;
+        color: rgba(255, 255, 255, 0.8);
+        margin-bottom: 2rem;
+    }
+
+    .cta-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+    }
+
+    .btn-white {
+        background: white;
+        color: var(--primary-700);
+    }
+
+    .btn-white:hover {
+        background: var(--gray-100);
+        color: var(--primary-800);
+    }
+
+    .btn-ghost-white {
+        background: transparent;
+        color: white;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-ghost-white:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.5);
+        color: white;
+    }
+
+    /* Responsive */
+    @media (max-width: 968px) {
+        .landing-hero {
+            grid-template-columns: 1fr;
+            text-align: center;
+            padding: 2rem 0 4rem;
+        }
+
+        .hero-title {
+            font-size: 2.5rem;
+        }
+
+        .hero-subtitle {
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero-actions {
+            justify-content: center;
+        }
+
+        .hero-stats {
+            justify-content: center;
+        }
+
+        .hero-visual {
+            display: none;
+        }
+
+        .paths-container {
+            grid-template-columns: 1fr;
+        }
+
+        .cta-actions {
+            flex-direction: column;
+            align-items: center;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .hero-title {
+            font-size: 2rem;
+        }
+
+        .hero-actions {
+            flex-direction: column;
+        }
+
+        .hero-stats {
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .stat-divider {
+            width: 60px;
+            height: 1px;
+        }
+
+        .features-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}

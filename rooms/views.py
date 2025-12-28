@@ -8,7 +8,11 @@ from subjects.models import Subject
 
 
 def home(request):
-    """Home page - list all rooms (viewable without login)"""
+    """Home page - landing for guests, rooms list for logged-in users"""
+    # Show landing page for unauthenticated users
+    if not request.user.is_authenticated:
+        return render(request, 'landing.html')
+    
     rooms = Room.objects.all().select_related('created_by', 'community')
     
     # Filter by My Rooms
@@ -16,11 +20,9 @@ def home(request):
     search_query = request.GET.get('q', '')
     
     # Get user's joined rooms
-    user_room_ids = []
-    if request.user.is_authenticated:
-        user_room_ids = list(RoomMembership.objects.filter(user=request.user).values_list('room_id', flat=True))
+    user_room_ids = list(RoomMembership.objects.filter(user=request.user).values_list('room_id', flat=True))
     
-    if filter_type == 'my' and request.user.is_authenticated:
+    if filter_type == 'my':
         rooms = rooms.filter(id__in=user_room_ids)
     
     # Search by name or ID

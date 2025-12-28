@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Invite Links - {{ school.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Invite Links</h1>
+        <p class="page-subtitle">{{ school.name }}</p>
+    </div>
+    <a href="{% url 'create_invite' school.school_code %}" class="btn btn-primary">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14" />
+        </svg>
+        Create Invite
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body" style="padding: 0;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Role</th>
+                    <th>Link</th>
+                    <th>Uses</th>
+                    <th>Target</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invite in invites %}
+                <tr>
+                    <td>
+                        <span
+                            class="badge {% if invite.role == 'teacher' %}badge-purple{% else %}badge-blue{% endif %}">
+                            {{ invite.get_role_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <code
+                            class="invite-code">{{ request.scheme }}://{{ request.get_host }}{% url 'join_via_link' invite.token %}</code>
+                        <button type="button" class="btn-copy"
+                            onclick="copyLink(this, '{{ request.scheme }}://{{ request.get_host }}{% url 'join_via_link' invite.token %}')">📋</button>
+                    </td>
+                    <td>{{ invite.uses }}{% if invite.max_uses > 0 %} / {{ invite.max_uses }}{% endif %}</td>
+                    <td>{{ invite.target_class }}{% if invite.target_class and invite.target_section %} - {% endif %}{{
+                        invite.target_section }}</td>
+                    <td>
+                        {% if invite.is_valid %}
+                        <span class="badge badge-success">Active</span>
+                        {% else %}
+                        <span class="badge badge-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <button onclick="toggleInvite({{ invite.id }})" class="btn btn-sm btn-secondary">
+                            {% if invite.is_active %}Disable{% else %}Enable{% endif %}
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 2rem;">No invite links yet. Create one to invite
+                        teachers or students.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding: 0.75rem 1rem;
+        text-align: left;
+        border-bottom: 1px solid var(--gray-100);
+    }
+
+    .data-table th {
+        font-weight: 600;
+        color: var(--gray-600);
+        background: var(--gray-50);
+        font-size: 0.8125rem;
+        text-transform: uppercase;
+    }
+
+    .badge-purple {
+        background: #ede9fe;
+        color: #7c3aed;
+    }
+
+    .badge-blue {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+
+    .badge-success {
+        background: #d1fae5;
+        color: #059669;
+    }
+
+    .invite-code {
+        font-size: 0.75rem;
+        background: var(--gray-100);
+        padding: 0.25rem 0.5rem;
+        border-radius: var(--radius-sm);
+        word-break: break-all;
+    }
+
+    .btn-copy {
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 0.25rem;
+        margin-left: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function copyLink(btn, link) {
+        navigator.clipboard.writeText(link);
+        btn.textContent = '✓';
+        setTimeout(() => btn.textContent = '📋', 2000);
+    }
+
+    function toggleInvite(inviteId) {
+        fetch("{% url 'toggle_invite' school.school_code 0 %}".replace('0', inviteId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        }).then(() => location.reload());
+    }
+</script>
+{% endblock %}

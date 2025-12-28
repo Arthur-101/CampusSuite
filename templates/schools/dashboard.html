@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ school.name }} Dashboard - StudentWebApp{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="flex items-center gap-3" style="margin-bottom: 0.5rem;">
+            {% if school.logo %}
+            <img src="{{ school.logo.url }}" alt="{{ school.name }}"
+                style="width: 48px; height: 48px; border-radius: var(--radius); object-fit: cover;">
+            {% else %}
+            <div
+                style="width: 48px; height: 48px; background: var(--primary-100); color: var(--primary-600); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                🏫</div>
+            {% endif %}
+            <h1 class="page-title">{{ school.name }}</h1>
+        </div>
+        <p class="page-subtitle">School Code: <strong>{{ school.school_code }}</strong> | Role: {{
+            admin_role.get_role_display }}</p>
+    </div>
+    <div class="flex gap-2">
+        {% if admin_role.role == 'owner' %}
+        <a href="{% url 'school_settings' school.school_code %}" class="btn btn-secondary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3" />
+                <path
+                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            Settings
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon stat-icon-blue">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+        </div>
+        <div class="stat-content">
+            <span class="stat-value">{{ total_students }}</span>
+            <span class="stat-label">Students</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon stat-icon-purple">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+        </div>
+        <div class="stat-content">
+            <span class="stat-value">{{ total_teachers }}</span>
+            <span class="stat-label">Teachers</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon stat-icon-green">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
+        </div>
+        <div class="stat-content">
+            <span class="stat-value">{{ total_rooms }}</span>
+            <span class="stat-label">Rooms</span>
+        </div>
+    </div>
+
+    <div class="stat-card {% if pending_students > 0 %}stat-card-warning{% endif %}">
+        <div class="stat-icon stat-icon-orange">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+            </svg>
+        </div>
+        <div class="stat-content">
+            <span class="stat-value">{{ pending_students }}</span>
+            <span class="stat-label">Pending</span>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="section-header" style="margin-top: 2rem;">
+    <h2 class="section-title-sm">Quick Actions</h2>
+</div>
+<div class="quick-actions">
+    <a href="{% url 'student_list' school.school_code %}" class="action-card">
+        <div class="action-icon">👥</div>
+        <span>Manage Students</span>
+    </a>
+    <a href="{% url 'student_add' school.school_code %}" class="action-card">
+        <div class="action-icon">➕</div>
+        <span>Add Student</span>
+    </a>
+    <a href="{% url 'invite_links' school.school_code %}" class="action-card">
+        <div class="action-icon">🔗</div>
+        <span>Invite Links</span>
+    </a>
+    <a href="{% url 'attendance_take' school.school_code %}" class="action-card">
+        <div class="action-icon">📋</div>
+        <span>Take Attendance</span>
+    </a>
+    <a href="{% url 'attendance_overview' school.school_code %}" class="action-card">
+        <div class="action-icon">📊</div>
+        <span>View Reports</span>
+    </a>
+</div>
+
+{% if pending_enrollments %}
+<!-- Pending Enrollments -->
+<div class="section-header" style="margin-top: 2rem;">
+    <h2 class="section-title-sm">Pending Enrollments</h2>
+    <a href="{% url 'pending_enrollments' school.school_code %}" class="btn btn-sm btn-secondary">View All</a>
+</div>
+<div class="card">
+    <div class="card-body" style="padding: 0;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Class</th>
+                    <th>Admission #</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in pending_enrollments %}
+                <tr>
+                    <td>{{ student.user.username }}</td>
+                    <td>{{ student.class_name }}{% if student.section %} - {{ student.section }}{% endif %}</td>
+                    <td>{{ student.admission_number }}</td>
+                    <td>
+                        <div class="flex gap-1">
+                            <a href="{% url 'approve_student' school.school_code student.id %}"
+                                class="btn btn-sm btn-primary">Approve</a>
+                            <a href="{% url 'reject_student' school.school_code student.id %}"
+                                class="btn btn-sm btn-secondary">Reject</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        border: 1px solid var(--gray-200);
+    }
+
+    .stat-card-warning {
+        border-color: var(--warning);
+        background: #fffbeb;
+    }
+
+    .stat-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: var(--radius-lg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .stat-icon-blue {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+
+    .stat-icon-purple {
+        background: #ede9fe;
+        color: #7c3aed;
+    }
+
+    .stat-icon-green {
+        background: #d1fae5;
+        color: #059669;
+    }
+
+    .stat-icon-orange {
+        background: #ffedd5;
+        color: #ea580c;
+    }
+
+    .stat-content {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .stat-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--gray-900);
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: var(--gray-500);
+    }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+    }
+
+    .section-title-sm {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--gray-900);
+    }
+
+    .quick-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+    }
+
+    .action-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1.5rem;
+        background: white;
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-lg);
+        text-decoration: none;
+        color: var(--gray-700);
+        font-weight: 500;
+        transition: all var(--transition);
+    }
+
+    .action-card:hover {
+        border-color: var(--primary-300);
+        box-shadow: var(--shadow-md);
+        transform: translateY(-2px);
+        color: var(--primary-700);
+    }
+
+    .action-icon {
+        font-size: 2rem;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding: 0.75rem 1rem;
+        text-align: left;
+        border-bottom: 1px solid var(--gray-100);
+    }
+
+    .data-table th {
+        font-weight: 600;
+        color: var(--gray-600);
+        background: var(--gray-50);
+        font-size: 0.8125rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .data-table tbody tr:hover {
+        background: var(--gray-50);
+    }
+</style>
+{% endblock %}

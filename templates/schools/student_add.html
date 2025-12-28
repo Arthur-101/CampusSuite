@@ -1,0 +1,391 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Students - {{ school.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Add Students</h1>
+        <p class="page-subtitle">{{ school.name }} • Import from file or enter manually</p>
+    </div>
+    <a href="{% url 'student_list' school.school_code %}" class="btn btn-secondary">Back to Students</a>
+</div>
+
+<!-- Import Section -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-body">
+        <h2 class="card-section-title">📤 Import from File</h2>
+        <p class="card-text" style="margin-bottom: 1rem;">Upload a CSV or Excel file with student data. Download the
+            template below.</p>
+
+        <div class="flex gap-2" style="margin-bottom: 1.5rem;">
+            <a href="{% url 'download_student_template' school.school_code %}?format=csv"
+                class="btn btn-secondary btn-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download CSV Template
+            </a>
+            <a href="{% url 'download_student_template' school.school_code %}?format=xlsx"
+                class="btn btn-secondary btn-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download Excel Template
+            </a>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" id="import-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="import">
+
+            <div class="file-upload-zone" onclick="document.getElementById('file-input').click()">
+                <input type="file" id="file-input" name="file" accept=".csv,.xlsx,.xls" style="display: none;"
+                    onchange="handleFileSelect(this)">
+                <div class="file-upload-content">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="12" y1="18" x2="12" y2="12" />
+                        <line x1="9" y1="15" x2="15" y2="15" />
+                    </svg>
+                    <p id="file-label">Click to upload or drag and drop</p>
+                    <span class="file-hint">CSV, XLS, or XLSX (max 5MB)</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: 1rem;" id="import-btn" disabled>
+                Import Students
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Manual Entry Section -->
+<div class="card">
+    <div class="card-body">
+        <h2 class="card-section-title">📝 Manual Entry</h2>
+        <p class="card-text" style="margin-bottom: 1rem;">Enter student details in the spreadsheet below. Add more rows
+            as needed.</p>
+
+        <form method="post" id="manual-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="manual">
+
+            <div class="spreadsheet-container">
+                <table class="spreadsheet" id="student-spreadsheet">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;">#</th>
+                            <th style="width: 150px;">Admission # *</th>
+                            <th style="width: 180px;">Username *</th>
+                            <th style="width: 120px;">Class *</th>
+                            <th style="width: 80px;">Section</th>
+                            <th style="width: 100px;">Roll #</th>
+                            <th style="width: 50px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="spreadsheet-body">
+                        <!-- Rows will be added by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex gap-2" style="margin-top: 1rem;">
+                <button type="button" class="btn btn-secondary" onclick="addRow()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    Add Row
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="addMultipleRows(5)">+ Add 5 Rows</button>
+            </div>
+
+            <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--gray-200);">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                        <polyline points="17 21 17 13 7 13 7 21" />
+                        <polyline points="7 3 7 8 15 8" />
+                    </svg>
+                    Save All Students
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if import_results %}
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-body">
+        <h2 class="card-section-title">Import Results</h2>
+        <div class="import-results">
+            <div class="result-item result-success">
+                <span class="result-count">{{ import_results.success }}</span>
+                <span class="result-label">Added</span>
+            </div>
+            <div class="result-item result-error">
+                <span class="result-count">{{ import_results.errors|length }}</span>
+                <span class="result-label">Errors</span>
+            </div>
+        </div>
+        {% if import_results.errors %}
+        <ul class="error-list">
+            {% for error in import_results.errors %}
+            <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card-section-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--gray-900);
+        margin-bottom: 0.5rem;
+    }
+
+    .file-upload-zone {
+        border: 2px dashed var(--gray-300);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all var(--transition);
+        background: var(--gray-50);
+    }
+
+    .file-upload-zone:hover {
+        border-color: var(--primary-400);
+        background: var(--primary-50);
+    }
+
+    .file-upload-zone.dragover {
+        border-color: var(--primary-500);
+        background: var(--primary-100);
+    }
+
+    .file-upload-content svg {
+        color: var(--gray-400);
+        margin-bottom: 1rem;
+    }
+
+    .file-upload-content p {
+        font-weight: 500;
+        color: var(--gray-700);
+        margin-bottom: 0.25rem;
+    }
+
+    .file-hint {
+        font-size: 0.875rem;
+        color: var(--gray-500);
+    }
+
+    /* Spreadsheet */
+    .spreadsheet-container {
+        border: 1px solid var(--gray-300);
+        border-radius: var(--radius);
+        overflow: auto;
+        max-height: 400px;
+    }
+
+    .spreadsheet {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+    }
+
+    .spreadsheet th {
+        background: var(--gray-100);
+        padding: 0.5rem 0.75rem;
+        font-weight: 600;
+        color: var(--gray-700);
+        text-align: left;
+        position: sticky;
+        top: 0;
+        border-bottom: 2px solid var(--gray-300);
+    }
+
+    .spreadsheet td {
+        padding: 0;
+        border-bottom: 1px solid var(--gray-200);
+        border-right: 1px solid var(--gray-100);
+    }
+
+    .spreadsheet td:first-child {
+        padding: 0.5rem;
+        text-align: center;
+        background: var(--gray-50);
+        color: var(--gray-500);
+        font-size: 0.75rem;
+    }
+
+    .spreadsheet input {
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        border: none;
+        font-size: 0.875rem;
+        background: transparent;
+    }
+
+    .spreadsheet input:focus {
+        outline: none;
+        background: var(--primary-50);
+    }
+
+    .spreadsheet .row-actions {
+        text-align: center;
+    }
+
+    .spreadsheet .btn-remove {
+        background: none;
+        border: none;
+        color: var(--gray-400);
+        cursor: pointer;
+        padding: 0.25rem;
+    }
+
+    .spreadsheet .btn-remove:hover {
+        color: var(--error);
+    }
+
+    /* Import Results */
+    .import-results {
+        display: flex;
+        gap: 2rem;
+        margin-bottom: 1rem;
+    }
+
+    .result-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .result-count {
+        font-size: 2rem;
+        font-weight: 700;
+    }
+
+    .result-success .result-count {
+        color: var(--success);
+    }
+
+    .result-error .result-count {
+        color: var(--error);
+    }
+
+    .result-label {
+        font-size: 0.875rem;
+        color: var(--gray-500);
+    }
+
+    .error-list {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: var(--radius);
+        padding: 1rem 1rem 1rem 2rem;
+        color: #991b1b;
+        font-size: 0.875rem;
+    }
+
+    .error-list li {
+        margin-bottom: 0.25rem;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let rowCount = 0;
+
+    function addRow() {
+        rowCount++;
+        const tbody = document.getElementById('spreadsheet-body');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+        <td>${rowCount}</td>
+        <td><input type="text" name="admission_${rowCount}" placeholder="ADM001"></td>
+        <td><input type="text" name="username_${rowCount}" placeholder="username"></td>
+        <td><input type="text" name="class_${rowCount}" placeholder="Class 10"></td>
+        <td><input type="text" name="section_${rowCount}" placeholder="A"></td>
+        <td><input type="text" name="roll_${rowCount}" placeholder="01"></td>
+        <td class="row-actions">
+            <button type="button" class="btn-remove" onclick="removeRow(this)" title="Remove row">✕</button>
+        </td>
+    `;
+        tbody.appendChild(tr);
+        updateRowNumbers();
+    }
+
+    function addMultipleRows(count) {
+        for (let i = 0; i < count; i++) {
+            addRow();
+        }
+    }
+
+    function removeRow(btn) {
+        const row = btn.closest('tr');
+        row.remove();
+        updateRowNumbers();
+    }
+
+    function updateRowNumbers() {
+        const rows = document.querySelectorAll('#spreadsheet-body tr');
+        rows.forEach((row, index) => {
+            row.querySelector('td:first-child').textContent = index + 1;
+        });
+    }
+
+    // File upload handling
+    function handleFileSelect(input) {
+        const file = input.files[0];
+        if (file) {
+            document.getElementById('file-label').textContent = file.name;
+            document.getElementById('import-btn').disabled = false;
+        }
+    }
+
+    // Drag and drop
+    const dropZone = document.querySelector('.file-upload-zone');
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        if (file) {
+            document.getElementById('file-input').files = e.dataTransfer.files;
+            document.getElementById('file-label').textContent = file.name;
+            document.getElementById('import-btn').disabled = false;
+        }
+    });
+
+    // Initialize with 5 empty rows
+    document.addEventListener('DOMContentLoaded', () => {
+        addMultipleRows(5);
+    });
+</script>
+{% endblock %}

@@ -40,6 +40,15 @@ class Room(models.Model):
         blank=True,
         related_name='rooms'
     )
+    # Link to school for school-managed rooms
+    school = models.ForeignKey(
+        'schools.School',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='rooms',
+        help_text="If set, this is a school-managed room"
+    )
     created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='created_rooms')
     requires_school_registration = models.BooleanField(
         default=False,

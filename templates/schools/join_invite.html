@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Join {{ invite.school.name }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 2rem auto;">
+    <div class="card">
+        <div class="card-body" style="text-align: center; padding: 2rem;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🎓</div>
+            <h1 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Join {{ invite.school.name }}</h1>
+            <p style="color: var(--gray-600); margin-bottom: 2rem;">You've been invited to join as a <strong>{{
+                    invite.get_role_display }}</strong></p>
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if invite.role == 'student' %}
+                <div class="form-group" style="text-align: left;">
+                    <label class="form-label" for="admission_number">Admission Number *</label>
+                    <input type="text" class="form-input" id="admission_number" name="admission_number" required>
+                </div>
+
+                <div class="form-group" style="text-align: left;">
+                    <label class="form-label" for="roll_number">Roll Number</label>
+                    <input type="text" class="form-input" id="roll_number" name="roll_number">
+                </div>
+
+                <div class="form-row" style="text-align: left;">
+                    <div class="form-group flex-1">
+                        <label class="form-label" for="class_name">Class *</label>
+                        <input type="text" class="form-input" id="class_name" name="class_name"
+                            value="{{ invite.target_class }}" {% if invite.target_class %}readonly{% endif %} required>
+                    </div>
+                    <div class="form-group" style="width: 100px;">
+                        <label class="form-label" for="section">Section</label>
+                        <input type="text" class="form-input" id="section" name="section"
+                            value="{{ invite.target_section }}" {% if invite.target_section %}readonly{% endif %}>
+                    </div>
+                </div>
+                {% endif %}
+
+                <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                    Join {{ invite.school.name }}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-row {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .flex-1 {
+        flex: 1;
+    }
+</style>
+{% endblock %}

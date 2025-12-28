@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Take Attendance - {{ school.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Take Attendance</h1>
+        <p class="page-subtitle">{{ school.name }}</p>
+    </div>
+</div>
+
+<div class="card" style="max-width: 600px;">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label class="form-label">Session Type</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="session_type" value="room" checked>
+                        <span>Per Room (Daily)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="session_type" value="subject">
+                        <span>Per Subject</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="room_id">Select Room</label>
+                <select class="form-select" id="room_id" name="room_id" style="width: 100%;">
+                    <option value="">-- Select Room --</option>
+                    {% for room in rooms %}
+                    <option value="{{ room.id }}">{{ room.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="date">Date</label>
+                <input type="date" class="form-input" id="date" name="date" value="{{ today }}">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 1rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M9 11l3 3L22 4" />
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+                Start Attendance Session
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .radio-group {
+        display: flex;
+        gap: 1.5rem;
+    }
+
+    .radio-option {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+    }
+
+    .form-select {
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--gray-300);
+        border-radius: var(--radius);
+        font-size: 0.9375rem;
+    }
+</style>
+{% endblock %}

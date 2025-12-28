@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}Mark Attendance - {{ school.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Mark Attendance</h1>
+        <p class="page-subtitle">{{ session.date }} • {{ session.room.name|default:session.subject.name }}</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body" style="padding: 0;">
+        <form method="post">
+            {% csrf_token %}
+            <table class="attendance-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">#</th>
+                        <th>Name</th>
+                        <th>Roll #</th>
+                        <th style="width: 200px;">Status</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ student.user.username }}</strong></td>
+                        <td>{{ student.roll_number|default:"-" }}</td>
+                        <td>
+                            {% with record=existing_records|default_if_none:""|dictsort:student.id %}
+                            <div class="status-buttons">
+                                <label
+                                    class="status-btn status-p {% if existing_records and student.id in existing_records and existing_records|get:student.id.status == 'P' %}active{% endif %}">
+                                    <input type="radio" name="status_{{ student.id }}" value="P" {% if existing_records
+                                        and student.id in existing_records %}{% if
+                                        existing_records|get:student.id.status=='P' %}checked{% endif %}{% endif %}>
+                                    <span>P</span>
+                                </label>
+                                <label
+                                    class="status-btn status-a {% if not existing_records or student.id not in existing_records or existing_records|get:student.id.status == 'A' %}active{% endif %}">
+                                    <input type="radio" name="status_{{ student.id }}" value="A" {% if not
+                                        existing_records or student.id not in existing_records %}checked{% endif %}>
+                                    <span>A</span>
+                                </label>
+                                <label
+                                    class="status-btn status-l {% if existing_records and student.id in existing_records and existing_records|get:student.id.status == 'L' %}active{% endif %}">
+                                    <input type="radio" name="status_{{ student.id }}" value="L" {% if existing_records
+                                        and student.id in existing_records %}{% if
+                                        existing_records|get:student.id.status=='L' %}checked{% endif %}{% endif %}>
+                                    <span>L</span>
+                                </label>
+                            </div>
+                            {% endwith %}
+                        </td>
+                        <td>
+                            <input type="text" class="form-input form-input-sm" name="notes_{{ student.id }}"
+                                placeholder="Optional notes">
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 2rem;">No students found. Enroll students in
+                            this room first.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% if students %}
+            <div style="padding: 1rem; border-top: 1px solid var(--gray-200);">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                        <polyline points="17 21 17 13 7 13 7 21" />
+                        <polyline points="7 3 7 8 15 8" />
+                    </svg>
+                    Save Attendance
+                </button>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .attendance-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .attendance-table th,
+    .attendance-table td {
+        padding: 0.75rem 1rem;
+        text-align: left;
+        border-bottom: 1px solid var(--gray-100);
+    }
+
+    .attendance-table th {
+        font-weight: 600;
+        color: var(--gray-600);
+        background: var(--gray-50);
+        font-size: 0.8125rem;
+        text-transform: uppercase;
+    }
+
+    .attendance-table tbody tr:hover {
+        background: var(--gray-50);
+    }
+
+    .status-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .status-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 1rem;
+        border: 2px solid var(--gray-200);
+        background: white;
+        transition: all var(--transition-fast);
+    }
+
+    .status-btn input {
+        display: none;
+    }
+
+    .status-btn:hover {
+        transform: scale(1.05);
+    }
+
+    .status-btn.status-p {
+        border-color: #86efac;
+        color: #16a34a;
+    }
+
+    .status-btn.status-p:has(input:checked) {
+        background: #16a34a;
+        color: white;
+        border-color: #16a34a;
+    }
+
+    .status-btn.status-a {
+        border-color: #fca5a5;
+        color: #dc2626;
+    }
+
+    .status-btn.status-a:has(input:checked) {
+        background: #dc2626;
+        color: white;
+        border-color: #dc2626;
+    }
+
+    .status-btn.status-l {
+        border-color: #fde047;
+        color: #ca8a04;
+    }
+
+    .status-btn.status-l:has(input:checked) {
+        background: #ca8a04;
+        color: white;
+        border-color: #ca8a04;
+    }
+
+    .form-input-sm {
+        padding: 0.375rem 0.5rem;
+        font-size: 0.875rem;
+    }
+</style>
+{% endblock %}
